@@ -1,0 +1,1797 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Módulo 3: Protoboard Interactivo | Electricidad DC</title>
+  <style>
+    :root {
+      --cream: #fdfbf0;
+      --pcb-dark: #071e40;
+      --pcb-blue: #0f3b7a;
+      --pcb-line: #1b55a8;
+      --electric: #2f4bff;
+      --gold: #f59e0b;
+      --crimson: #dc2626;
+      --lime: #16a34a;
+      --text: #172a3a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: var(--cream);
+      color: var(--text);
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Indicador para modo vertical en móvil */
+    #rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 40, 84, 0.96);
+      color: #fff;
+      z-index: 9999;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2rem;
+      gap: 1rem;
+    }
+    #rotate-hint svg { width: 72px; height: 72px; animation: spinPhone 2s infinite ease-in-out; }
+    @keyframes spinPhone {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(90deg); }
+    }
+
+    @media (max-width: 820px) and (orientation: portrait) {
+      #rotate-hint { display: flex; }
+    }
+
+    /* CONTENEDOR PRINCIPAL */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* BARRA LATERAL IZQUIERDA */
+    .sidebar {
+      width: 270px;
+      min-width: 240px;
+      max-width: 292px;
+      background: var(--cream);
+      border-right: 3px solid #d9d4c5;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      gap: 8px;
+    }
+
+    .sidebar h1 {
+      color: #2b44d4;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .control-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Slider de Batería */
+    .battery-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #000000;
+    }
+    .battery-slider-wrap {
+      position: relative;
+      width: 100%;
+      padding: 2px 0;
+    }
+    input[type="range"]#battery-slider {
+      width: 100%;
+      accent-color: #2f4bff;
+      height: 22px;
+      cursor: pointer;
+    }
+    .battery-val {
+      display: inline-block;
+      min-width: 48px;
+      text-align: right;
+      font-weight: 900;
+      color: #1d4ed8;
+      font-size: 0.94rem;
+    }
+
+    /* Botones circulares */
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: transparent;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      padding: 4px 4px;
+      border-radius: 10px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      width: 100%;
+    }
+    .tool-btn:hover { background: rgba(47, 75, 255, 0.08); }
+    .tool-btn:active { transform: scale(0.98); }
+    .tool-btn.active-mode {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+
+    .circle-icon {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 50%;
+      border: 2.5px solid #2f4bff;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: #000000;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    }
+
+    .tool-label {
+      font-size: 0.83rem;
+      font-weight: 700;
+      color: #000000;
+      line-height: 1.2;
+    }
+
+    /* CAJONES DE VALOR DE R + MAGNITUD (ALTO CONTRASTE EN NEGRO) */
+    .r-value-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0;
+      background: #f1f5f9;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+    }
+    .r-value-row label {
+      font-size: 0.84rem;
+      font-weight: 800;
+      white-space: nowrap;
+      color: #000000;
+    }
+    #r-value-input {
+      width: 60px;
+      padding: 4px 6px;
+      border: 2px solid #000000;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      text-align: center;
+      background: #ffffff;
+      color: #000000;
+    }
+    #r-magnitude-select {
+      flex: 1;
+      padding: 4px 6px;
+      border: 2px solid #000000;
+      border-radius: 5px;
+      font-weight: 800;
+      font-size: 0.86rem;
+      background: #ffffff;
+      color: #000000;
+      cursor: pointer;
+    }
+    #r-magnitude-select option {
+      color: #000000;
+      background: #ffffff;
+      font-weight: 700;
+    }
+
+    /* Selector posición de Amperímetro (ALTO CONTRASTE EN NEGRO) */
+    .sub-select-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding-left: 46px;
+      color: #000000;
+    }
+    .sub-select-row select {
+      border: 1.5px solid #000000;
+      border-radius: 4px;
+      padding: 2px 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: #ffffff;
+      color: #000000;
+    }
+    .sub-select-row select option {
+      color: #000000;
+      background: #ffffff;
+    }
+
+    /* Botón rojo simulación */
+    .btn-sim {
+      background: var(--crimson);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #991b1b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-sim:hover { background: #b91c1c; }
+    .btn-sim.active {
+      background: #15803d;
+      box-shadow: 0 3px 0 #166534;
+    }
+
+    /* PANEL DERECHO: PLANCHA PCB AZUL */
+    .pcb-stage {
+      flex: 1;
+      min-width: 0;
+      background: var(--pcb-dark);
+      padding: 10px;
+      display: flex;
+      align-items: stretch;
+      justify-content: stretch;
+      position: relative;
+    }
+
+    .pcb-frame {
+      position: relative;
+      flex: 1;
+      background: radial-gradient(circle at 50% 45%, #15498f 0%, #0d356b 60%, #092652 100%);
+      border-radius: 14px;
+      border: 4px solid #1e5cb3;
+      box-shadow: inset 0 0 0 2px #072042, 0 10px 26px rgba(0,0,0,0.65);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pcb-decor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Flechas Deshacer / Rehacer */
+    .history-controls {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 24px;
+    }
+    .history-controls {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .btn-sim-top {
+      background: var(--crimson);
+      color: #ffffff;
+      border: 2px solid rgba(255,255,255,0.45);
+      border-radius: 10px;
+      padding: 6px 14px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #991b1b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .btn-sim-top:hover { background: #b91c1c; }
+    .btn-sim-top.active {
+      background: #15803d;
+      box-shadow: 0 3px 0 #166534;
+    }
+    .circle-icon.filled-blue {
+      background: #0ea5e9;
+      border-color: #0284c7;
+      color: #ffffff;
+    }
+    .arrow-btn {
+      background: rgba(7, 30, 64, 0.55);
+      border: 1.5px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      cursor: pointer;
+      color: #ffffff;
+      opacity: 0.95;
+      transition: transform 0.12s, opacity 0.15s, background 0.15s;
+      padding: 3px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .arrow-btn:hover:not(:disabled) { transform: scale(1.08); background: rgba(30, 92, 179, 0.7); }
+    .arrow-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+    /* Zona de dibujo del circuito */
+    .circuit-viewport {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #circuit-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* MODO REDUCCIÓN PASO A PASO Req DENTRO DEL TABLERO */
+    #req-board-overlay {
+      display: none;
+      position: absolute;
+      inset: 14px;
+      z-index: 20;
+      background: rgba(9, 38, 82, 0.94);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.65);
+    }
+    #req-board-overlay.open {
+      display: flex;
+    }
+    .req-overlay-header {
+      background: #0a2854;
+      border-bottom: 2px solid #1e5cb3;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      color: #ffffff;
+    }
+    .req-overlay-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fde68a;
+    }
+    .req-btn-back {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .req-btn-back:hover { background: #1d4ed8; }
+
+    .req-steps-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      align-content: start;
+    }
+    .req-step-card {
+      background: rgba(15, 59, 122, 0.88);
+      border: 2px solid #4f94e8;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .req-step-card.final-step {
+      border-color: #facc15;
+      background: rgba(12, 48, 99, 0.95);
+    }
+    .req-step-badge {
+      display: inline-block;
+      align-self: flex-start;
+      background: #facc15;
+      color: #000000;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+    }
+    .req-step-svg-wrap {
+      background: #08244d;
+      border: 1px solid #2e72d1;
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 118px;
+    }
+    .req-step-svg-wrap svg {
+      width: 100%;
+      max-height: 130px;
+      height: auto;
+    }
+    .req-step-math {
+      background: #ffffff;
+      color: #000000;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+
+    /* Cajón de Cálculos */
+    .info-drawer {
+      position: absolute;
+      top: 56px;
+      right: 14px;
+      bottom: 14px;
+      width: min(390px, 48%);
+      background: #ffffff;
+      color: #000000;
+      border-radius: 12px;
+      border: 2.5px solid #2563eb;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .info-drawer.open { display: flex; }
+    .drawer-header {
+      background: #0f3b7a;
+      color: #fff;
+      padding: 8px 12px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .drawer-close {
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: #fff;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .drawer-body {
+      padding: 12px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #000000;
+    }
+    .drawer-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 0.78rem;
+      color: #000000;
+    }
+    .drawer-body th, .drawer-body td {
+      border: 1px solid #94a3b8;
+      padding: 4px 5px;
+      text-align: center;
+      color: #000000;
+    }
+    .drawer-body th {
+      background: #e0f2fe;
+      font-weight: 800;
+      color: #000000;
+    }
+
+    /* Leyenda inferior */
+    .bottom-legend {
+      background: #fdfbf0;
+      border-top: 2px solid #d9d4c5;
+      padding: 7px 14px;
+      font-size: 0.78rem;
+      color: #000000;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-highlight { color: #1d4ed8; font-weight: 800; }
+    .license-text { font-weight: 800; color: #0f172a; }
+
+    /* Estilos SVG interactivos */
+    .svg-resistor-group { cursor: pointer; }
+    .svg-resistor-group:hover .res-hit { stroke: #38bdf8; stroke-width: 4; }
+    .svg-resistor-group.selected .res-hit { stroke: #facc15; stroke-width: 4.5; filter: drop-shadow(0 0 6px #facc15); }
+
+    @keyframes currentFlowAnim {
+      to { stroke-dashoffset: -48; }
+    }
+    .current-flow-line {
+      stroke-dasharray: 8 12;
+      animation: currentFlowAnim 0.9s linear infinite;
+      pointer-events: none;
+    }
+    .current-flow-line.slow { animation-duration: 2.2s; }
+    .current-flow-line.medium { animation-duration: 1.3s; }
+    .current-flow-line.fast { animation-duration: 0.55s; }
+    .current-flow-line.paused { animation-play-state: paused; opacity: 0.18; }
+
+    @media (max-height: 520px) {
+      .sidebar { width: 235px; padding: 6px 8px; gap: 4px; }
+      .sidebar h1 { font-size: 0.92rem; }
+      .circle-icon { width: 30px; height: 30px; min-width: 30px; font-size: 0.78rem; }
+      .tool-label { font-size: 0.73rem; }
+      .bottom-legend { font-size: 0.69rem; padding: 4px 10px; }
+      #r-value-input { width: 48px; padding: 2px; font-size: 0.78rem; }
+      #r-magnitude-select { font-size: 0.76rem; padding: 2px; }
+      .btn-sim { padding: 6px 8px; font-size: 0.76rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AVISO PARA GIRAR EL CELULAR A HORIZONTAL -->
+  <div id="rotate-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="2">
+      <rect x="5" y="2" width="14" height="20" rx="2"/>
+      <path d="M9 18h6"/>
+    </svg>
+    <h2>Gira tu dispositivo a modo horizontal (Landscape)</h2>
+    <p style="font-size:0.9rem; max-width:320px;">El Protoboard Interactivo está optimizado para pantallas horizontales de celular y escritorio.</p>
+    <button onclick="document.getElementById('rotate-hint').style.display='none'" style="margin-top:8px; padding:8px 16px; background:#2563eb; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Continuar en vertical</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- BARRA LATERAL IZQUIERDA -->
+    <aside class="sidebar">
+      <div class="control-block">
+        <h1>Protoboard interactivo</h1>
+
+        <!-- Cajón de Consola / Valor de R (1-100) y magnitud (LETRAS Y UNIDADES EN NEGRO) -->
+        <div class="r-value-row">
+          <label for="r-value-input">Valor de R</label>
+          <input type="number" id="r-value-input" min="1" max="100" step="1" value="5" />
+          <select id="r-magnitude-select" aria-label="Magnitud en ohmios">
+            <option value="1">Ω</option>
+            <option value="1000">kΩ</option>
+            <option value="1000000">MΩ</option>
+            <option value="1000000000">GΩ</option>
+            <option value="0.001">mΩ</option>
+          </select>
+        </div>
+
+        <!-- Batería 1 a 100 V DC -->
+        <div>
+          <div class="battery-row">
+            <span>Batería</span>
+            <span id="battery-display" class="battery-val">10 V</span>
+          </div>
+          <div class="battery-slider-wrap">
+            <input type="range" id="battery-slider" min="1" max="100" step="1" value="10" />
+          </div>
+        </div>
+
+        <!-- Botón R en serie -->
+        <button class="tool-btn" id="btn-add-series" title="Agregar resistencia en serie a la seleccionada">
+          <span class="circle-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f4bff" stroke-width="2.5">
+              <line x1="2" y1="12" x2="6" y2="12"/>
+              <rect x="6" y="9" width="12" height="6" rx="1"/>
+              <line x1="18" y1="12" x2="22" y2="12"/>
+            </svg>
+          </span>
+          <span class="tool-label">R en serie</span>
+        </button>
+
+        <!-- Botón R en paralelo -->
+        <button class="tool-btn" id="btn-add-parallel" title="Agregar resistencia en paralelo a la seleccionada">
+          <span class="circle-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f4bff" stroke-width="2.5">
+              <line x1="5" y1="4" x2="5" y2="20"/>
+              <line x1="19" y1="4" x2="19" y2="20"/>
+              <line x1="5" y1="12" x2="8" y2="12"/>
+              <rect x="8" y="9" width="8" height="6" rx="1"/>
+              <line x1="16" y1="12" x2="19" y2="12"/>
+            </svg>
+          </span>
+          <span class="tool-label">R en paralelo</span>
+        </button>
+
+        <!-- Valor de R (1-100) y magnitud (LETRAS Y UNIDADES EN NEGRO) -->
+        <div class="r-value-row">
+          <label for="r-value-input">Valor de R</label>
+          <input type="number" id="r-value-input" min="1" max="100" step="1" value="5" />
+          <select id="r-magnitude-select" aria-label="Magnitud en ohmios">
+            <option value="1">Ω</option>
+            <option value="1000">kΩ</option>
+            <option value="1000000">MΩ</option>
+            <option value="1000000000">GΩ</option>
+            <option value="0.001">mΩ</option>
+          </select>
+        </div>
+
+        <!-- Amperímetro (A) -->
+        <button class="tool-btn" id="btn-add-ammeter" title="Insertar amperímetro en serie con la resistencia seleccionada">
+          <span class="circle-icon">A</span>
+          <span class="tool-label">Agregar / Quitar Amperímetro</span>
+        </button>
+        <div class="sub-select-row">
+          <label for="ammeter-pos">Posición:</label>
+          <select id="ammeter-pos">
+            <option value="before">Antes de R</option>
+            <option value="after">Después de R</option>
+          </select>
+        </div>
+
+        <!-- Voltímetro (V) -->
+        <button class="tool-btn" id="btn-add-voltmeter" title="Conectar voltímetro en paralelo sobre la resistencia seleccionada">
+          <span class="circle-icon">V</span>
+          <span class="tool-label">Agregar / Quitar Voltímetro</span>
+        </button>
+
+        <!-- Modalidad Protoboard con resistencias de colores -->
+        <button class="tool-btn" id="btn-toggle-colors" title="Alternar entre modo esquemático y protoboard realista con resistencias de colores">
+          <span class="circle-icon filled-blue">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <circle cx="8" cy="8" r="2.6" fill="#ef4444"/>
+              <circle cx="15" cy="8" r="2.6" fill="#facc15"/>
+              <circle cx="8" cy="15" r="2.6" fill="#22c55e"/>
+              <circle cx="15" cy="15" r="2.6" fill="#ffffff"/>
+            </svg>
+          </span>
+          <span class="tool-label" id="colors-btn-label">Cambiar modalidad protoboard con resistencias de colores</span>
+        </button>
+
+        <!-- Mostrar cálculos -->
+        <button class="tool-btn" id="btn-show-calc" title="Mostrar todos los cálculos eléctricos del circuito">
+          <span class="circle-icon">Σ</span>
+          <span class="tool-label">Mostrar Cálculos del circuito</span>
+        </button>
+
+        <!-- Paso a paso reducción a Req (SE DIBUJA EN EL TABLERO) -->
+        <button class="tool-btn" id="btn-show-steps" title="Dibujar reducción paso a paso a Req en el tablero">
+          <span class="circle-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f4bff" stroke-width="2.2">
+              <polyline points="3,12 7,12 9,7 12,17 15,7 17,12 21,12"/>
+            </svg>
+          </span>
+          <span class="tool-label">Cambiar a modo Req (Paso a paso)</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ESCENARIO DERECHO: PLANCHA PCB AZUL -->
+    <section class="pcb-stage">
+      <div class="pcb-frame">
+
+        <!-- Marco decorativo PCB con pistas y pads -->
+        <svg class="pcb-decor" viewBox="0 0 1000 600" preserveAspectRatio="none">
+          <defs>
+            <pattern id="pcbTraces" width="160" height="160" patternUnits="userSpaceOnUse">
+              <path d="M 10 10 L 50 10 L 70 30 L 70 80" fill="none" stroke="#2e72d1" stroke-width="1.4" opacity="0.45"/>
+              <circle cx="10" cy="10" r="3" fill="#fbbf24" opacity="0.6"/>
+              <circle cx="70" cy="80" r="3" fill="#fbbf24" opacity="0.6"/>
+              <path d="M 120 140 L 120 90 L 145 65 L 155 65" fill="none" stroke="#2e72d1" stroke-width="1.4" opacity="0.45"/>
+              <circle cx="120" cy="140" r="2.5" fill="#fbbf24" opacity="0.5"/>
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="1000" height="600" fill="url(#pcbTraces)"/>
+          <rect x="16" y="16" width="968" height="568" rx="10" fill="none" stroke="#4f94e8" stroke-width="2" opacity="0.75"/>
+          <rect x="26" y="26" width="948" height="548" rx="8" fill="none" stroke="#3b82f6" stroke-width="1" stroke-dasharray="10 6" opacity="0.45"/>
+          <circle cx="34" cy="34" r="8" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+          <circle cx="966" cy="34" r="8" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+          <circle cx="34" cy="566" r="8" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+          <circle cx="966" cy="566" r="8" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
+        </svg>
+
+        <!-- Flechas de Retroceso / Avance con botón de Simulación en el centro -->
+        <div class="history-controls">
+          <button id="btn-undo" class="arrow-btn" disabled title="Retroceder estado del circuito">
+            <svg width="32" height="22" viewBox="0 0 48 32" fill="none">
+              <path d="M18 5 L5 16 L18 27 V20 H38 V12 H18 V5 Z" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="btn-simulate" class="btn-sim-top" title="Iniciar o detener la simulación del flujo de corriente">
+            <span>▶</span> Inicio de simulación
+          </button>
+          <button id="btn-redo" class="arrow-btn" disabled title="Avanzar estado del circuito">
+            <svg width="32" height="22" viewBox="0 0 48 32" fill="none">
+              <path d="M30 5 L43 16 L30 27 V20 H10 V12 H30 V5 Z" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Lienzo SVG del circuito principal -->
+        <div class="circuit-viewport">
+          <svg id="circuit-svg" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+
+        <!-- TABLERO INTERACTIVO MODO Req (PASO A PASO CON DIBUJOS Y CÁLCULOS) -->
+        <div id="req-board-overlay">
+          <div class="req-overlay-header">
+            <h2>⚡ Modo Req: Reducción Paso a Paso del Circuito</h2>
+            <button type="button" class="req-btn-back" onclick="closeReqMode()">← Volver al Circuito Principal</button>
+          </div>
+          <div id="req-steps-container" class="req-steps-grid"></div>
+        </div>
+
+        <!-- Cajón de Cálculos -->
+        <div id="info-drawer" class="info-drawer">
+          <div class="drawer-header">
+            <span id="drawer-title">Cálculos del circuito</span>
+            <button class="drawer-close" onclick="closeDrawer()">×</button>
+          </div>
+          <div id="drawer-body" class="drawer-body"></div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <!-- LEYENDA INFERIOR Y LICENCIA -->
+  <footer class="bottom-legend">
+    <div>
+      💡 <strong>Propósito:</strong> Arma tu circuito DC (máximo <span class="legend-highlight">9 resistencias</span>) con batería 1–100 V, serie, paralelo, amperímetro y voltímetro. <strong>Haz clic en una resistencia</strong> para seleccionarla.
+    </div>
+    <div class="license-text">
+      Elpidio Mora — Licencia MIT
+    </div>
+  </footer>
+
+  <script>
+    /**************************************************************
+     * ESTADO GLOBAL DEL CIRCUITO Y HISTORIAL (UNDO / REDO)
+     **************************************************************/
+    let state = {
+      batteryV: 10,
+      switchClosed: true,
+      colorMode: false,
+      simulating: false,
+      selectedId: 'R1',
+      nextNum: 2,
+      network: {
+        type: 'resistor',
+        id: 'R1',
+        val: 5,
+        mult: 1,
+        ammeter: null,
+        ammeterPos: 'before',
+        voltmeter: false
+      }
+    };
+
+    const COLOR_PALETTE = [
+      { name: 'Negro', hex: '#111111' },
+      { name: 'Marrón', hex: '#6b3e1e' },
+      { name: 'Rojo', hex: '#dc2626' },
+      { name: 'Naranja', hex: '#f97316' },
+      { name: 'Amarillo', hex: '#eab308' },
+      { name: 'Verde', hex: '#16a34a' },
+      { name: 'Azul', hex: '#2563eb' },
+      { name: 'Violeta', hex: '#7c3aed' },
+      { name: 'Gris', hex: '#64748b' },
+      { name: 'Blanco', hex: '#f8fafc' }
+    ];
+
+    function getResistorBands(ohms) {
+      if (!ohms || ohms <= 0) return ['#111111', '#111111', '#d4af37', '#d4af37'];
+      const exp = Math.floor(Math.log10(ohms)) - 1;
+      let mant = Math.round(ohms / Math.pow(10, exp));
+      let finalExp = exp;
+      if (mant >= 100) { mant = Math.round(mant / 10); finalExp += 1; }
+      if (mant < 10) { mant *= 10; finalExp -= 1; }
+      const d1 = Math.floor(mant / 10) % 10;
+      const d2 = mant % 10;
+      const c1 = COLOR_PALETTE[d1]?.hex || '#111111';
+      const c2 = COLOR_PALETTE[d2]?.hex || '#111111';
+      let c3 = '#111111';
+      if (finalExp >= 0 && finalExp <= 9) c3 = COLOR_PALETTE[finalExp].hex;
+      else if (finalExp === -1) c3 = '#d4af37';
+      else if (finalExp === -2) c3 = '#cbd5e1';
+      return [c1, c2, c3, '#d4af37'];
+    }
+
+    let historyStack = [];
+    let historyIndex = -1;
+
+    function saveHistory() {
+      const snap = JSON.stringify(state);
+      if (historyIndex >= 0 && historyStack[historyIndex] === snap) return;
+      historyStack = historyStack.slice(0, historyIndex + 1);
+      historyStack.push(snap);
+      historyIndex = historyStack.length - 1;
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('btn-undo').disabled = historyIndex <= 0;
+      document.getElementById('btn-redo').disabled = historyIndex >= historyStack.length - 1;
+    }
+
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      if (historyIndex > 0) {
+        historyIndex--;
+        state = JSON.parse(historyStack[historyIndex]);
+        syncUIFromState();
+        renderCircuit();
+        updateHistoryButtons();
+        if (document.getElementById('req-board-overlay').classList.contains('open')) {
+          renderReqMode();
+        }
+      }
+    });
+
+    document.getElementById('btn-redo').addEventListener('click', () => {
+      if (historyIndex < historyStack.length - 1) {
+        historyIndex++;
+        state = JSON.parse(historyStack[historyIndex]);
+        syncUIFromState();
+        renderCircuit();
+        updateHistoryButtons();
+        if (document.getElementById('req-board-overlay').classList.contains('open')) {
+          renderReqMode();
+        }
+      }
+    });
+
+    /**************************************************************
+     * UTILIDADES DE ÁRBOL DE CIRCUITO
+     **************************************************************/
+    function countResistors(node) {
+      if (!node) return 0;
+      if (node.type === 'resistor') return 1;
+      return node.children.reduce((acc, c) => acc + countResistors(c), 0);
+    }
+
+    function findResistor(node, id) {
+      if (!node) return null;
+      if (node.type === 'resistor') return node.id === id ? node : null;
+      for (const c of node.children) {
+        const found = findResistor(c, id);
+        if (found) return found;
+      }
+      return null;
+    }
+
+    function replaceResistorNode(node, targetId, replacement) {
+      if (node.type === 'resistor') {
+        return node.id === targetId ? replacement : node;
+      }
+      return {
+        ...node,
+        children: node.children.map(c => replaceResistorNode(c, targetId, replacement))
+      };
+    }
+
+    function getResistance(leaf) {
+      return leaf.val * leaf.mult;
+    }
+
+    function formatOhms(r) {
+      if (r >= 1e9) return (r / 1e9).toFixed(2) + ' GΩ';
+      if (r >= 1e6) return (r / 1e6).toFixed(2) + ' MΩ';
+      if (r >= 1e3) return (r / 1e3).toFixed(2) + ' kΩ';
+      if (r < 1) return (r * 1000).toFixed(1) + ' mΩ';
+      return (Math.round(r * 100) / 100) + ' Ω';
+    }
+
+    function formatCurrent(i) {
+      if (i === 0) return '0 A';
+      if (Math.abs(i) < 0.001) return (i * 1e6).toFixed(2) + ' µA';
+      if (Math.abs(i) < 1) return (i * 1000).toFixed(2) + ' mA';
+      return i.toFixed(3) + ' A';
+    }
+
+    function formatVoltage(v) {
+      if (Math.abs(v) < 1) return (v * 1000).toFixed(1) + ' mV';
+      return (Math.round(v * 100) / 100) + ' V';
+    }
+
+    function formatPower(p) {
+      if (p >= 1000) return (p / 1000).toFixed(2) + ' kW';
+      if (p < 1) return (p * 1000).toFixed(2) + ' mW';
+      return p.toFixed(2) + ' W';
+    }
+
+    /**************************************************************
+     * CÁLCULO ELÉCTRICO COMPLETO DEL ÁRBOL
+     **************************************************************/
+    function computeReq(node) {
+      if (node.type === 'resistor') return getResistance(node);
+      if (node.type === 'series') return node.children.reduce((sum, c) => sum + computeReq(c), 0);
+      if (node.type === 'parallel') {
+        const invSum = node.children.reduce((sum, c) => sum + 1 / computeReq(c), 0);
+        return invSum > 0 ? 1 / invSum : 0;
+      }
+      return 0;
+    }
+
+    function solveNetwork(node, V_in) {
+      const results = {};
+      function traverse(n, v, i) {
+        if (n.type === 'resistor') {
+          const R = getResistance(n);
+          results[n.id] = { R, V: v, I: i, P: v * i };
+          return;
+        }
+        if (n.type === 'series') {
+          const Req = computeReq(n);
+          const I_series = Req > 0 ? v / Req : 0;
+          for (const child of n.children) {
+            traverse(child, I_series * computeReq(child), I_series);
+          }
+          return;
+        }
+        if (n.type === 'parallel') {
+          for (const child of n.children) {
+            const Rc = computeReq(child);
+            traverse(child, v, Rc > 0 ? v / Rc : 0);
+          }
+          return;
+        }
+      }
+      const Req_total = computeReq(node);
+      const I_total = Req_total > 0 ? V_in / Req_total : 0;
+      if (state.switchClosed) {
+        traverse(node, V_in, I_total);
+      } else {
+        function zeroTraverse(n) {
+          if (n.type === 'resistor') results[n.id] = { R: getResistance(n), V: 0, I: 0, P: 0 };
+          else n.children.forEach(zeroTraverse);
+        }
+        zeroTraverse(node);
+      }
+      return {
+        Req: Req_total,
+        It: state.switchClosed ? I_total : 0,
+        Pt: state.switchClosed ? V_in * I_total : 0,
+        perResistor: results
+      };
+    }
+
+    /**************************************************************
+     * MOTOR DE MAQUETACIÓN Y DIBUJO SVG (LÍNEAS 100% CONTINUAS)
+     **************************************************************/
+    function measureNode(node) {
+      if (node.type === 'resistor') {
+        const hasVolt = node.voltmeter;
+        const hasAmp = Boolean(node.ammeter);
+        return {
+          w: 152 + (hasAmp ? 40 : 0),
+          h: hasVolt ? 136 : 92
+        };
+      }
+      if (node.type === 'series') {
+        const gap = 28;
+        let totalW = 0, maxH = 92;
+        node.children.forEach((c, idx) => {
+          const m = measureNode(c);
+          totalW += m.w + (idx > 0 ? gap : 0);
+          maxH = Math.max(maxH, m.h);
+        });
+        return { w: totalW, h: maxH };
+      }
+      if (node.type === 'parallel') {
+        const vGap = 24;
+        let maxW = 140, totalH = 0;
+        node.children.forEach((c, idx) => {
+          const m = measureNode(c);
+          maxW = Math.max(maxW, m.w);
+          totalH += m.h + (idx > 0 ? vGap : 0);
+        });
+        return { w: maxW + 56, h: totalH };
+      }
+      return { w: 148, h: 88 };
+    }
+
+    // Dibuja un nodo garantizando conexión continua desde (x, cy) hasta (x+w, cy)
+    function drawNode(node, x, y, w, h, analysis) {
+      const cy = y + h / 2;
+      const parts = [];
+      const wiresForAnim = [];
+      const wireColor = state.colorMode ? '#1e293b' : '#ffffff';
+
+      if (node.type === 'resistor') {
+        const R = getResistance(node);
+        const resData = analysis.perResistor[node.id] || { V: 0, I: 0, P: 0 };
+        const selected = state.selectedId === node.id;
+
+        const hasAmp = Boolean(node.ammeter);
+        const ampBefore = hasAmp && node.ammeterPos === 'before';
+        const ampAfter = hasAmp && node.ammeterPos === 'after';
+
+        const startX = x;
+        const endX = x + w;
+        const resW = 88;
+        const resH = 34;
+
+        let resCenterX = (startX + endX) / 2;
+        if (ampBefore) resCenterX += 18;
+        if (ampAfter) resCenterX -= 18;
+
+        const rx = resCenterX - resW / 2;
+        const ry = cy - resH / 2;
+
+        // En serie NO se dibuja una línea continua por debajo de la resistencia (eso sería un cortocircuito).
+        // Solo se dibujan las terminales izquierda (startX -> rx) y derecha (rx+resW -> endX).
+        parts.push(`<line x1="${startX}" y1="${cy}" x2="${rx}" y2="${cy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+        parts.push(`<line x1="${rx + resW}" y1="${cy}" x2="${endX}" y2="${cy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+
+        // Animación de corriente dividida en las dos terminales (sin atravesar el cuerpo como corto)
+        wiresForAnim.push({ x1: startX, y1: cy, x2: rx, y2: cy, current: resData.I });
+        wiresForAnim.push({ x1: rx + resW, y1: cy, x2: endX, y2: cy, current: resData.I });
+
+        // Amperímetro en serie
+        if (ampBefore) {
+          const ax = startX + 26;
+          parts.push(`
+            <g>
+              <circle cx="${ax}" cy="${cy}" r="15" fill="#ffffff" stroke="#000000" stroke-width="2.5"/>
+              <text x="${ax}" y="${cy + 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#dc2626">A</text>
+              <rect x="${ax - 34}" y="${cy + 18}" width="68" height="18" rx="4" fill="#042f2e" stroke="#14b8a6" stroke-width="1.2"/>
+              <text x="${ax}" y="${cy + 31}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5eead4">${formatCurrent(resData.I)}</text>
+            </g>
+          `);
+        }
+        if (ampAfter) {
+          const ax = endX - 26;
+          parts.push(`
+            <g>
+              <circle cx="${ax}" cy="${cy}" r="15" fill="#ffffff" stroke="#000000" stroke-width="2.5"/>
+              <text x="${ax}" y="${cy + 5}" text-anchor="middle" font-size="15" font-weight="900" fill="#dc2626">A</text>
+              <rect x="${ax - 34}" y="${cy + 18}" width="68" height="18" rx="4" fill="#042f2e" stroke="#14b8a6" stroke-width="1.2"/>
+              <text x="${ax}" y="${cy + 31}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#5eead4">${formatCurrent(resData.I)}</text>
+            </g>
+          `);
+        }
+
+        // Resistencia esquemática (o realista con 4 bandas de color y nodos de protoboard coherentes)
+        if (!state.colorMode) {
+          parts.push(`
+            <g class="svg-resistor-group ${selected ? 'selected' : ''}" data-id="${node.id}">
+              <rect class="res-hit" x="${rx}" y="${ry}" width="${resW}" height="${resH}" rx="4" fill="#ffffff" stroke="${selected ? '#facc15' : '#ffffff'}" stroke-width="${selected ? 3.5 : 2.6}"/>
+              <polyline points="${rx},${cy} ${rx + 8},${cy} ${rx + 14},${ry + 6} ${rx + 22},${ry + 28} ${rx + 30},${ry + 6} ${rx + 38},${ry + 28} ${rx + 46},${ry + 6} ${rx + 54},${ry + 28} ${rx + 62},${ry + 6} ${rx + 70},${ry + 28} ${rx + 78},${cy} ${rx + resW},${cy}" fill="none" stroke="#000000" stroke-width="2.6" stroke-linejoin="round"/>
+            </g>
+          `);
+        } else {
+          const bands = getResistorBands(R);
+          const holeLeftX = rx - 14;
+          const holeRightX = rx + resW + 14;
+          parts.push(`
+            <g class="svg-resistor-group ${selected ? 'selected' : ''}" data-id="${node.id}">
+              <!-- Tiras metálicas internas del protoboard en la columna de cada pata -->
+              <rect x="${holeLeftX - 5}" y="${cy - 24}" width="10" height="48" rx="3" fill="rgba(250, 204, 21, 0.22)" stroke="#ca8a04" stroke-width="1.2"/>
+              <rect x="${holeRightX - 5}" y="${cy - 24}" width="10" height="48" rx="3" fill="rgba(250, 204, 21, 0.22)" stroke="#ca8a04" stroke-width="1.2"/>
+              <!-- Continuidad del cable hasta los terminales del cuerpo de la resistencia -->
+              <line x1="${startX}" y1="${cy}" x2="${rx}" y2="${cy}" stroke="#1e293b" stroke-width="3.4"/>
+              <line x1="${rx + resW}" y1="${cy}" x2="${endX}" y2="${cy}" stroke="#1e293b" stroke-width="3.4"/>
+              <!-- Orificios de inserción en las tiras de protoboard -->
+              <circle cx="${holeLeftX}" cy="${cy}" r="5" fill="#0f172a" stroke="#facc15" stroke-width="1.6"/>
+              <circle cx="${holeRightX}" cy="${cy}" r="5" fill="#0f172a" stroke="#facc15" stroke-width="1.6"/>
+              <rect class="res-hit" x="${rx}" y="${ry}" width="${resW}" height="${resH}" rx="12" fill="#e6cfa5" stroke="${selected ? '#facc15' : '#785a32'}" stroke-width="${selected ? 4 : 2.2}"/>
+              <rect x="${rx + 13}" y="${ry + 2}" width="8" height="${resH - 4}" fill="${bands[0]}"/>
+              <rect x="${rx + 27}" y="${ry + 2}" width="8" height="${resH - 4}" fill="${bands[1]}"/>
+              <rect x="${rx + 41}" y="${ry + 2}" width="8" height="${resH - 4}" fill="${bands[2]}"/>
+              <rect x="${rx + 68}" y="${ry + 2}" width="6" height="${resH - 4}" fill="${bands[3]}"/>
+            </g>
+          `);
+        }
+
+        // Etiqueta legible
+        parts.push(`
+          <text x="${resCenterX}" y="${ry - 8}" text-anchor="middle" font-size="12.5" font-weight="800" fill="${state.colorMode ? '#0f172a' : '#fde68a'}">
+            ${node.id}: ${formatOhms(R)}
+          </text>
+        `);
+
+        // Voltímetro en paralelo
+        if (node.voltmeter) {
+          const vx = resCenterX;
+          const vy = cy - 52;
+          parts.push(`
+            <g>
+              <path d="M ${rx + 4} ${cy} L ${rx + 4} ${vy + 22} L ${vx - 15} ${vy + 22}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="4 3"/>
+              <path d="M ${rx + resW - 4} ${cy} L ${rx + resW - 4} ${vy + 22} L ${vx + 15} ${vy + 22}" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="4 3"/>
+              <circle cx="${vx}" cy="${vy + 22}" r="15" fill="#ffffff" stroke="#0284c7" stroke-width="2.8"/>
+              <text x="${vx}" y="${vy + 27}" text-anchor="middle" font-size="15" font-weight="900" fill="#0055ff">V</text>
+              <rect x="${vx - 32}" y="${vy - 12}" width="64" height="17" rx="4" fill="#ffffff" stroke="#0284c7" stroke-width="1.2"/>
+              <text x="${vx}" y="${vy}" text-anchor="middle" font-size="10.5" font-weight="800" fill="#000000">${formatVoltage(resData.V)}</text>
+            </g>
+          `);
+        }
+
+        return { svg: parts.join(''), wiresForAnim };
+      }
+
+      if (node.type === 'series') {
+        const gap = 28;
+        const totalNeeded = node.children.reduce((s, c) => s + measureNode(c).w, 0) + gap * (node.children.length - 1);
+        const startOffset = Math.max(0, (w - totalNeeded) / 2);
+        let curX = x + startOffset;
+
+        // Cable de entrada si hay margen izquierdo
+        if (startOffset > 0) {
+          parts.push(`<line x1="${x}" y1="${cy}" x2="${curX}" y2="${cy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+        }
+
+        node.children.forEach((child, i) => {
+          const m = measureNode(child);
+          const childY = y + (h - m.h) / 2;
+          const res = drawNode(child, curX, childY, m.w, m.h, analysis);
+          parts.push(res.svg);
+          wiresForAnim.push(...res.wiresForAnim);
+
+          // Puente en serie entre el final del componente anterior y el inicio del siguiente
+          if (i > 0) {
+            const prevX = curX - gap;
+            parts.push(`<line x1="${prevX}" y1="${cy}" x2="${curX}" y2="${cy}" stroke="${state.colorMode ? '#d97706' : '#ffffff'}" stroke-width="3.6" stroke-linecap="square"/>`);
+            parts.push(`<circle cx="${(prevX + curX) / 2}" cy="${cy}" r="3.8" fill="${state.colorMode ? '#0f172a' : '#facc15'}"/>`);
+          }
+          curX += m.w + gap;
+        });
+
+        // Cable de salida si hay margen derecho
+        const lastEndX = curX - gap;
+        if (lastEndX < x + w) {
+          parts.push(`<line x1="${lastEndX}" y1="${cy}" x2="${x + w}" y2="${cy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+        }
+
+        return { svg: parts.join(''), wiresForAnim };
+      }
+
+      if (node.type === 'parallel') {
+        const vGap = 24;
+        const busLeft = x + 28;
+        const busRight = x + w - 28;
+
+        const childYs = [];
+        const childrenMeasured = node.children.map(c => measureNode(c));
+        const totalHNeeded = childrenMeasured.reduce((s, m) => s + m.h, 0) + vGap * (node.children.length - 1);
+        const extraY = Math.max(0, h - totalHNeeded);
+        let curY = y + extraY / 2;
+
+        node.children.forEach((child, i) => {
+          const m = childrenMeasured[i];
+          const childX = busLeft + (busRight - busLeft - m.w) / 2;
+          const childCy = curY + m.h / 2;
+          childYs.push(childCy);
+
+          // Cables horizontales desde la barra de nodo hasta cada rama en paralelo
+          parts.push(`<line x1="${busLeft}" y1="${childCy}" x2="${childX}" y2="${childCy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+          parts.push(`<line x1="${childX + m.w}" y1="${childCy}" x2="${busRight}" y2="${childCy}" stroke="${wireColor}" stroke-width="3.6" stroke-linecap="square"/>`);
+
+          // Nodos explícitos de bifurcación/convergencia en paralelo
+          parts.push(`<circle cx="${busLeft}" cy="${childCy}" r="5" fill="#facc15" stroke="#000000" stroke-width="1.3"/>`);
+          parts.push(`<circle cx="${busRight}" cy="${childCy}" r="5" fill="#facc15" stroke="#000000" stroke-width="1.3"/>`);
+
+          const res = drawNode(child, childX, curY, m.w, m.h, analysis);
+          parts.push(res.svg);
+          wiresForAnim.push(...res.wiresForAnim);
+
+          curY += m.h + vGap;
+        });
+
+        // Barras verticales continuas (nodos comunes de entrada y salida en paralelo)
+        const topY = childYs[0];
+        const botY = childYs[childYs.length - 1];
+        parts.push(`<line x1="${busLeft}" y1="${topY}" x2="${busLeft}" y2="${botY}" stroke="${state.colorMode ? '#0284c7' : '#ffffff'}" stroke-width="4" stroke-linecap="square"/>`);
+        parts.push(`<line x1="${busRight}" y1="${topY}" x2="${busRight}" y2="${botY}" stroke="${state.colorMode ? '#0284c7' : '#ffffff'}" stroke-width="4" stroke-linecap="square"/>`);
+        parts.push(`<circle cx="${busLeft}" cy="${cy}" r="5.2" fill="#facc15" stroke="#000000" stroke-width="1.4"/>`);
+        parts.push(`<circle cx="${busRight}" cy="${cy}" r="5.2" fill="#facc15" stroke="#000000" stroke-width="1.4"/>`);
+
+        // Conexión horizontal exacta desde el borde del bloque hasta las barras
+        parts.push(`<line x1="${x}" y1="${cy}" x2="${busLeft}" y2="${cy}" stroke="${wireColor}" stroke-width="3.8" stroke-linecap="square"/>`);
+        parts.push(`<line x1="${busRight}" y1="${cy}" x2="${x + w}" y2="${cy}" stroke="${wireColor}" stroke-width="3.8" stroke-linecap="square"/>`);
+
+        return { svg: parts.join(''), wiresForAnim };
+      }
+
+      return { svg: '', wiresForAnim: [] };
+    }
+
+    /**************************************************************
+     * RENDERIZADO DEL CIRCUITO PRINCIPAL (LAZO 100% CERRADO Y CONTINUO)
+     **************************************************************/
+    function renderCircuit() {
+      const svg = document.getElementById('circuit-svg');
+      const analysis = solveNetwork(state.network, state.batteryV);
+      const netMeasure = measureNode(state.network);
+
+      const batteryX = 140;
+      const switchX = 250;
+      const netX = 360;
+      const netW = Math.max(260, netMeasure.w);
+      const netH = Math.max(150, netMeasure.h);
+
+      const topY = 140;
+      const netY = topY - netH / 2;
+      const bottomY = Math.max(topY + 150, netY + netH + 55);
+      const rightX = netX + netW + 65;
+
+      const batMidY = (topY + bottomY) / 2;
+      const batTop = batMidY - 26;
+      const batBot = batMidY + 26;
+
+      const minX = 40;
+      const maxX = rightX + 60;
+      const minY = Math.min(55, netY - 50);
+      const maxY = bottomY + 75;
+      svg.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+
+      const elems = [];
+
+      // Si está activo el modo Protoboard realista, dibujar la base del protoboard con rieles y agujeros
+      if (state.colorMode) {
+        const pbX = netX - 42;
+        const pbY = Math.max(minY + 18, netY - 38);
+        const pbW = netW + 84;
+        const pbH = Math.max(245, bottomY - pbY + 16);
+        const railTopPos = pbY + 14;
+        const railTopNeg = pbY + 28;
+        const railBotPos = pbY + pbH - 28;
+        const railBotNeg = pbY + pbH - 14;
+        const grooveY = pbY + pbH / 2;
+
+        elems.push(`
+          <g>
+            <rect x="${pbX}" y="${pbY}" width="${pbW}" height="${pbH}" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3.5"/>
+            <rect x="${pbX + 10}" y="${grooveY - 6}" width="${pbW - 20}" height="12" rx="3" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="1"/>
+            <line x1="${pbX + 16}" y1="${railTopPos}" x2="${pbX + pbW - 16}" y2="${railTopPos}" stroke="#dc2626" stroke-width="2.5"/>
+            <line x1="${pbX + 16}" y1="${railTopNeg}" x2="${pbX + pbW - 16}" y2="${railTopNeg}" stroke="#2563eb" stroke-width="2.5"/>
+            <line x1="${pbX + 16}" y1="${railBotPos}" x2="${pbX + pbW - 16}" y2="${railBotPos}" stroke="#dc2626" stroke-width="2.5"/>
+            <line x1="${pbX + 16}" y1="${railBotNeg}" x2="${pbX + pbW - 16}" y2="${railBotNeg}" stroke="#2563eb" stroke-width="2.5"/>
+            <text x="${pbX + 8}" y="${railTopPos + 4}" fill="#dc2626" font-size="11" font-weight="900">+</text>
+            <text x="${pbX + 8}" y="${railTopNeg + 4}" fill="#2563eb" font-size="11" font-weight="900">−</text>
+            <text x="${pbX + 8}" y="${railBotPos + 4}" fill="#dc2626" font-size="11" font-weight="900">+</text>
+            <text x="${pbX + 8}" y="${railBotNeg + 4}" fill="#2563eb" font-size="11" font-weight="900">−</text>
+          </g>
+        `);
+
+        // Matriz de agujeros del protoboard
+        let holes = '';
+        for (let hx = pbX + 24; hx < pbX + pbW - 18; hx += 22) {
+          holes += `<rect x="${hx - 2}" y="${railTopPos - 2}" width="4" height="4" rx="1" fill="#334155"/>`;
+          holes += `<rect x="${hx - 2}" y="${railTopNeg - 2}" width="4" height="4" rx="1" fill="#334155"/>`;
+          holes += `<rect x="${hx - 2}" y="${railBotPos - 2}" width="4" height="4" rx="1" fill="#334155"/>`;
+          holes += `<rect x="${hx - 2}" y="${railBotNeg - 2}" width="4" height="4" rx="1" fill="#334155"/>`;
+          for (let hy = pbY + 48; hy < grooveY - 12; hy += 18) {
+            holes += `<rect x="${hx - 2}" y="${hy - 2}" width="4" height="4" rx="1" fill="#475569" opacity="0.65"/>`;
+          }
+          for (let hy = grooveY + 18; hy < pbY + pbH - 40; hy += 18) {
+            holes += `<rect x="${hx - 2}" y="${hy - 2}" width="4" height="4" rx="1" fill="#475569" opacity="0.65"/>`;
+          }
+        }
+        elems.push(`<g>${holes}</g>`);
+      }
+
+      // 1) LAZO EXTERIOR 100% CONTINUO (cables rojo/negro en modo protoboard, blanco en esquemático)
+      const wirePos = state.colorMode ? '#dc2626' : '#ffffff';
+      const wireNeg = state.colorMode ? '#0f172a' : '#ffffff';
+
+      // En ambos modos, los cables llegan exactamente a los bornes superior (+) e inferior (-) de la batería
+      const batTermTopY = state.colorMode ? batTop - 10 : batTop;
+      const batTermBotY = state.colorMode ? batTop + 62 : batBot;
+
+      elems.push(`<line x1="${batteryX}" y1="${topY}" x2="${batteryX}" y2="${batTermTopY}" stroke="${wirePos}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${batteryX}" y1="${topY}" x2="${switchX - 42}" y2="${topY}" stroke="${wirePos}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${switchX + 42}" y1="${topY}" x2="${netX}" y2="${topY}" stroke="${wirePos}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${netX + netW}" y1="${topY}" x2="${rightX}" y2="${topY}" stroke="${wireNeg}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${rightX}" y1="${topY}" x2="${rightX}" y2="${bottomY}" stroke="${wireNeg}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${rightX}" y1="${bottomY}" x2="${batteryX}" y2="${bottomY}" stroke="${wireNeg}" stroke-width="4.2" stroke-linecap="square"/>`);
+      elems.push(`<line x1="${batteryX}" y1="${bottomY}" x2="${batteryX}" y2="${batTermBotY}" stroke="${wireNeg}" stroke-width="4.2" stroke-linecap="square"/>`);
+
+      // BATERÍA (esquemática o fuente/pila realista en modo protoboard)
+      if (!state.colorMode) {
+        elems.push(`
+          <g>
+            <!-- Bornes de conexión explícitos en la batería -->
+            <circle cx="${batteryX}" cy="${batTop}" r="4.5" fill="#facc15" stroke="#000000" stroke-width="1.2"/>
+            <circle cx="${batteryX}" cy="${batBot}" r="4.5" fill="#facc15" stroke="#000000" stroke-width="1.2"/>
+            <line x1="${batteryX - 32}" y1="${batTop}" x2="${batteryX + 32}" y2="${batTop}" stroke="#ffffff" stroke-width="4.2"/>
+            <line x1="${batteryX - 16}" y1="${batTop + 16}" x2="${batteryX + 16}" y2="${batTop + 16}" stroke="#ffffff" stroke-width="6"/>
+            <line x1="${batteryX - 32}" y1="${batBot - 16}" x2="${batteryX + 32}" y2="${batBot - 16}" stroke="#ffffff" stroke-width="4.2"/>
+            <line x1="${batteryX - 16}" y1="${batBot}" x2="${batteryX + 16}" y2="${batBot}" stroke="#ffffff" stroke-width="6"/>
+            <text x="${batteryX - 46}" y="${batTop + 8}" fill="#f87171" font-size="20" font-weight="900">+</text>
+            <text x="${batteryX - 46}" y="${batBot + 6}" fill="#38bdf8" font-size="20" font-weight="900">−</text>
+            <text x="${batteryX - 58}" y="${batMidY + 5}" text-anchor="end" fill="#ffffff" font-size="16" font-weight="900">${state.batteryV} V</text>
+          </g>
+        `);
+      } else {
+        elems.push(`
+          <g>
+            <!-- Bornes metálicos superior (+) e inferior (-) conectados a los cables -->
+            <rect x="${batteryX - 7}" y="${batTop - 10}" width="14" height="7" rx="2" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+            <rect x="${batteryX - 7}" y="${batTop + 55}" width="14" height="7" rx="2" fill="#1e293b" stroke="#0f172a" stroke-width="1"/>
+            <rect x="${batteryX - 32}" y="${batTop - 4}" width="64" height="60" rx="8" fill="#1e293b" stroke="#facc15" stroke-width="2.5"/>
+            <rect x="${batteryX - 28}" y="${batTop + 2}" width="56" height="22" rx="3" fill="#f59e0b"/>
+            <circle cx="${batteryX - 14}" cy="${batTop + 38}" r="5" fill="#dc2626"/>
+            <circle cx="${batteryX + 14}" cy="${batTop + 38}" r="5" fill="#3b82f6"/>
+            <text x="${batteryX}" y="${batTop + 18}" text-anchor="middle" fill="#000000" font-size="12" font-weight="900">${state.batteryV} V</text>
+            <text x="${batteryX - 42}" y="${batTop + 8}" fill="#f87171" font-size="18" font-weight="900">+</text>
+            <text x="${batteryX - 42}" y="${batBot + 4}" fill="#38bdf8" font-size="18" font-weight="900">−</text>
+          </g>
+        `);
+      }
+
+      // INTERRUPTOR GRANDE Y CLARO
+      const swOpen = !state.switchClosed;
+      const swLeverY = swOpen ? topY - 30 : topY;
+      elems.push(`
+        <g id="svg-switch" style="cursor:pointer" onclick="toggleSwitch()">
+          <rect x="${switchX - 48}" y="${topY - 40}" width="96" height="58" rx="8" fill="rgba(15,23,42,0.75)" stroke="${swOpen ? '#f87171' : '#4ade80'}" stroke-width="2.5"/>
+          <circle cx="${switchX - 30}" cy="${topY}" r="6.5" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+          <circle cx="${switchX + 30}" cy="${topY}" r="6.5" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+          <line x1="${switchX - 30}" y1="${topY}" x2="${switchX + 28}" y2="${swLeverY}" stroke="#f8fafc" stroke-width="6" stroke-linecap="round"/>
+          <text x="${switchX}" y="${topY - 22}" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="800">Interruptor</text>
+          <text x="${switchX}" y="${topY + 33}" text-anchor="middle" fill="${swOpen ? '#fca5a5' : '#86efac'}" font-size="11.5" font-weight="900">
+            ${swOpen ? 'ABIERTO' : 'CERRADO'}
+          </text>
+        </g>
+      `);
+
+      // Red de resistencias
+      const netDraw = drawNode(state.network, netX, netY, netW, netH, analysis);
+      elems.push(netDraw.svg);
+
+      // Animación de corriente si la simulación está activa
+      const totalI = analysis.It;
+      let speedClass = 'medium';
+      if (totalI < 0.05) speedClass = 'slow';
+      else if (totalI > 0.5) speedClass = 'fast';
+
+      if (state.simulating) {
+        if (state.switchClosed) {
+          elems.push(`
+            <path d="M ${batteryX} ${batTop} L ${batteryX} ${topY} L ${switchX - 42} ${topY} M ${switchX + 42} ${topY} L ${netX} ${topY} M ${netX + netW} ${topY} L ${rightX} ${topY} L ${rightX} ${bottomY} L ${batteryX} ${bottomY} L ${batteryX} ${batBot}"
+              fill="none" stroke="#facc15" stroke-width="4.5" class="current-flow-line ${speedClass}"/>
+          `);
+        } else {
+          elems.push(`
+            <path d="M ${batteryX} ${batTop} L ${batteryX} ${topY} L ${switchX - 42} ${topY} M ${switchX + 42} ${topY} L ${netX} ${topY} M ${netX + netW} ${topY} L ${rightX} ${topY} L ${rightX} ${bottomY} L ${batteryX} ${bottomY} L ${batteryX} ${batBot}"
+              fill="none" stroke="#94a3b8" stroke-width="3.5" class="current-flow-line paused"/>
+          `);
+        }
+
+        netDraw.wiresForAnim.forEach(w => {
+          if (state.switchClosed && w.current > 0) {
+            elems.push(`
+              <line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}"
+                stroke="#facc15" stroke-width="4" class="current-flow-line ${speedClass}"/>
+            `);
+          }
+        });
+      }
+
+      // ETIQUETA INFERIOR Req e It
+      elems.push(`
+        <g transform="translate(${netX}, ${bottomY + 18})">
+          <rect x="0" y="0" width="280" height="34" rx="6" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+          <text x="140" y="22" text-anchor="middle" fill="#000000" font-size="13" font-weight="900">
+            Req = ${formatOhms(analysis.Req)}  |  It = ${formatCurrent(analysis.It)}
+          </text>
+        </g>
+      `);
+
+      svg.innerHTML = elems.join('');
+
+      svg.querySelectorAll('.svg-resistor-group').forEach(g => {
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.selectedId = g.getAttribute('data-id');
+          renderCircuit();
+        });
+      });
+    }
+
+    function toggleSwitch() {
+      state.switchClosed = !state.switchClosed;
+      saveHistory();
+      renderCircuit();
+    }
+
+    /**************************************************************
+     * MODO Req: REDUCCIÓN PASO A PASO CON DIBUJOS EN EL TABLERO
+     **************************************************************/
+    function buildStepSvg(type, rList, eqValue) {
+      if (type === 'series') {
+        const w = 280, h = 92;
+        const stepX = (w - 40) / Math.max(1, rList.length);
+        let items = `<line x1="10" y1="46" x2="270" y2="46" stroke="#ffffff" stroke-width="2.6"/>`;
+        rList.forEach((item, idx) => {
+          const cx = 20 + stepX * idx + stepX / 2;
+          items += `
+            <rect x="${cx - 24}" y="34" width="48" height="24" rx="3" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+            <polyline points="${cx - 20},46 ${cx - 14},38 ${cx - 8},54 ${cx - 2},38 ${cx + 4},54 ${cx + 10},38 ${cx + 16},54 ${cx + 20},46" fill="none" stroke="#000000" stroke-width="1.8"/>
+            <text x="${cx}" y="26" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="800">${item.label}</text>
+          `;
+        });
+        return `<svg viewBox="0 0 ${w} ${h}">${items}</svg>`;
+      }
+      if (type === 'parallel') {
+        const w = 280, h = Math.max(100, rList.length * 42 + 20);
+        const topY = 28, botY = h - 22;
+        const midY = (topY + botY) / 2;
+        let items = `
+          <line x1="12" y1="${midY}" x2="52" y2="${midY}" stroke="#ffffff" stroke-width="2.6"/>
+          <line x1="228" y1="${midY}" x2="268" y2="${midY}" stroke="#ffffff" stroke-width="2.6"/>
+          <line x1="52" y1="${topY}" x2="52" y2="${botY}" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="228" y1="${topY}" x2="228" y2="${botY}" stroke="#ffffff" stroke-width="2.8"/>
+        `;
+        rList.forEach((item, idx) => {
+          const y = rList.length === 1 ? midY : topY + ((botY - topY) * idx) / (rList.length - 1);
+          items += `
+            <line x1="52" y1="${y}" x2="228" y2="${y}" stroke="#ffffff" stroke-width="2.4"/>
+            <rect x="112" y="${y - 11}" width="56" height="22" rx="3" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+            <polyline points="116,${y} 122,${y - 7} 128,${y + 7} 134,${y - 7} 140,${y + 7} 146,${y - 7} 152,${y + 7} 160,${y}" fill="none" stroke="#000000" stroke-width="1.6"/>
+            <text x="140" y="${y - 15}" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="800">${item.label}</text>
+          `;
+        });
+        return `<svg viewBox="0 0 ${w} ${h}">${items}</svg>`;
+      }
+      // Final Req
+      return `
+        <svg viewBox="0 0 280 110">
+          <line x1="40" y1="24" x2="240" y2="24" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="40" y1="24" x2="40" y2="48" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="40" y1="68" x2="40" y2="92" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="40" y1="92" x2="240" y2="92" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="240" y1="24" x2="240" y2="92" stroke="#ffffff" stroke-width="2.8"/>
+          <line x1="24" y1="48" x2="56" y2="48" stroke="#ffffff" stroke-width="3"/>
+          <line x1="32" y1="58" x2="48" y2="58" stroke="#ffffff" stroke-width="4"/>
+          <line x1="24" y1="68" x2="56" y2="68" stroke="#ffffff" stroke-width="3"/>
+          <text x="18" y="62" text-anchor="middle" fill="#facc15" font-size="10.5" font-weight="900">${state.batteryV}V</text>
+          <rect x="226" y="38" width="28" height="40" rx="3" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+          <polyline points="240,40 232,46 248,52 232,58 248,64 232,70 240,76" fill="none" stroke="#000000" stroke-width="2"/>
+          <text x="140" y="62" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="900">Req = ${formatOhms(eqValue)}</text>
+        </svg>
+      `;
+    }
+
+    function renderReqMode() {
+      const container = document.getElementById('req-steps-container');
+      const steps = [];
+      let eqCounter = 1;
+
+      function reduceNode(node) {
+        if (node.type === 'resistor') {
+          return { R: getResistance(node), label: `${node.id} (${formatOhms(getResistance(node))})` };
+        }
+        if (node.type === 'series') {
+          const children = node.children.map(reduceNode);
+          const sum = children.reduce((a, b) => a + b.R, 0);
+          const eqName = `Req${eqCounter++}`;
+          steps.push({
+            title: `Reducción en Serie → ${eqName}`,
+            svg: buildStepSvg('series', children, sum),
+            math: `${eqName} = ${children.map(c => formatOhms(c.R)).join(' + ')} = <strong>${formatOhms(sum)}</strong>`
+          });
+          return { R: sum, label: `${eqName} (${formatOhms(sum)})` };
+        }
+        if (node.type === 'parallel') {
+          const children = node.children.map(reduceNode);
+          const invSum = children.reduce((a, b) => a + 1 / b.R, 0);
+          const rPar = invSum > 0 ? 1 / invSum : 0;
+          const eqName = `Req${eqCounter++}`;
+          steps.push({
+            title: `Reducción en Paralelo → ${eqName}`,
+            svg: buildStepSvg('parallel', children, rPar),
+            math: `1/${eqName} = ${children.map(c => `1/${formatOhms(c.R)}`).join(' + ')}<br/><strong>${eqName} = ${formatOhms(rPar)}</strong>`
+          });
+          return { R: rPar, label: `${eqName} (${formatOhms(rPar)})` };
+        }
+        return { R: 0, label: '0 Ω' };
+      }
+
+      const finalRes = reduceNode(state.network);
+      const it = finalRes.R > 0 ? state.batteryV / finalRes.R : 0;
+
+      let html = steps.map((s, idx) => `
+        <div class="req-step-card">
+          <span class="req-step-badge">Paso ${idx + 1}: ${s.title}</span>
+          <div class="req-step-svg-wrap">${s.svg}</div>
+          <div class="req-step-math">${s.math}</div>
+        </div>
+      `).join('');
+
+      html += `
+        <div class="req-step-card final-step">
+          <span class="req-step-badge">Circuito Equivalente Final</span>
+          <div class="req-step-svg-wrap">${buildStepSvg('final', [], finalRes.R)}</div>
+          <div class="req-step-math">
+            <strong>Req Total = ${formatOhms(finalRes.R)}</strong><br/>
+            Batería = ${state.batteryV} V DC<br/>
+            Corriente Total (It = V / Req) = <strong>${formatCurrent(it)}</strong>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function openReqMode() {
+      closeDrawer();
+      renderReqMode();
+      document.getElementById('req-board-overlay').classList.add('open');
+      document.getElementById('btn-show-steps').classList.add('active-mode');
+    }
+
+    function closeReqMode() {
+      document.getElementById('req-board-overlay').classList.remove('open');
+      document.getElementById('btn-show-steps').classList.remove('active-mode');
+    }
+
+    /**************************************************************
+     * CONTROLES DE LA BARRA LATERAL
+     **************************************************************/
+    const batterySlider = document.getElementById('battery-slider');
+    const batteryDisplay = document.getElementById('battery-display');
+    const rValueInput = document.getElementById('r-value-input');
+    const rMagnitudeSelect = document.getElementById('r-magnitude-select');
+
+    batterySlider.addEventListener('input', () => {
+      state.batteryV = parseFloat(batterySlider.value);
+      batteryDisplay.textContent = `${state.batteryV} V`;
+      renderCircuit();
+    });
+    batterySlider.addEventListener('change', () => saveHistory());
+
+    function getNewResistorValues() {
+      let val = parseFloat(rValueInput.value);
+      if (isNaN(val) || val < 1) val = 1;
+      if (val > 100) val = 100;
+      rValueInput.value = val;
+      return { val, mult: parseFloat(rMagnitudeSelect.value) };
+    }
+
+    document.getElementById('btn-add-series').addEventListener('click', () => {
+      if (countResistors(state.network) >= 9) return;
+      const targetId = state.selectedId || 'R1';
+      const targetLeaf = findResistor(state.network, targetId);
+      if (!targetLeaf) return;
+
+      const { val, mult } = getNewResistorValues();
+      const newId = 'R' + state.nextNum++;
+      const newLeaf = { id: newId, type: 'resistor', val, mult, ammeter: null, ammeterPos: 'before', voltmeter: false };
+      state.network = replaceResistorNode(state.network, targetId, { type: 'series', children: [targetLeaf, newLeaf] });
+      state.selectedId = newId;
+      saveHistory();
+      renderCircuit();
+    });
+
+    document.getElementById('btn-add-parallel').addEventListener('click', () => {
+      if (countResistors(state.network) >= 9) return;
+      const targetId = state.selectedId || 'R1';
+      const targetLeaf = findResistor(state.network, targetId);
+      if (!targetLeaf) return;
+
+      const { val, mult } = getNewResistorValues();
+      const newId = 'R' + state.nextNum++;
+      const newLeaf = { id: newId, type: 'resistor', val, mult, ammeter: null, ammeterPos: 'before', voltmeter: false };
+      state.network = replaceResistorNode(state.network, targetId, { type: 'parallel', children: [targetLeaf, newLeaf] });
+      state.selectedId = newId;
+      saveHistory();
+      renderCircuit();
+    });
+
+    document.getElementById('btn-add-ammeter').addEventListener('click', () => {
+      const leaf = findResistor(state.network, state.selectedId);
+      if (!leaf) return;
+      if (leaf.ammeter) leaf.ammeter = null;
+      else {
+        leaf.ammeter = true;
+        leaf.ammeterPos = document.getElementById('ammeter-pos').value;
+      }
+      saveHistory();
+      renderCircuit();
+    });
+
+    document.getElementById('ammeter-pos').addEventListener('change', () => {
+      const leaf = findResistor(state.network, state.selectedId);
+      if (leaf && leaf.ammeter) {
+        leaf.ammeterPos = document.getElementById('ammeter-pos').value;
+        saveHistory();
+        renderCircuit();
+      }
+    });
+
+    document.getElementById('btn-add-voltmeter').addEventListener('click', () => {
+      const leaf = findResistor(state.network, state.selectedId);
+      if (!leaf) return;
+      leaf.voltmeter = !leaf.voltmeter;
+      saveHistory();
+      renderCircuit();
+    });
+
+    document.getElementById('btn-toggle-colors').addEventListener('click', () => {
+      state.colorMode = !state.colorMode;
+      document.getElementById('colors-btn-label').textContent = state.colorMode
+        ? 'Modo Protoboard ACTIVO (Clic para esquemático)'
+        : 'Cambiar modalidad protoboard con resistencias de colores';
+      saveHistory();
+      renderCircuit();
+    });
+
+    document.getElementById('btn-simulate').addEventListener('click', () => {
+      state.simulating = !state.simulating;
+      const btn = document.getElementById('btn-simulate');
+      if (state.simulating) {
+        btn.classList.add('active');
+        btn.innerHTML = '<span>⏹</span> Detener simulación';
+      } else {
+        btn.classList.remove('active');
+        btn.innerHTML = '<span>▶</span> Inicio de simulación';
+      }
+      renderCircuit();
+    });
+
+    function closeDrawer() {
+      document.getElementById('info-drawer').classList.remove('open');
+    }
+
+    document.getElementById('btn-show-calc').addEventListener('click', () => {
+      closeReqMode();
+      const drawer = document.getElementById('info-drawer');
+      const body = document.getElementById('drawer-body');
+      const analysis = solveNetwork(state.network, state.batteryV);
+
+      let rows = '';
+      for (const [id, d] of Object.entries(analysis.perResistor)) {
+        rows += `
+          <tr>
+            <td><strong>${id}</strong></td>
+            <td>${formatOhms(d.R)}</td>
+            <td>${formatVoltage(d.V)}</td>
+            <td>${formatCurrent(d.I)}</td>
+            <td>${formatPower(d.P)}</td>
+          </tr>
+        `;
+      }
+
+      body.innerHTML = `
+        <p><strong>Estado del interruptor:</strong> ${state.switchClosed ? 'CERRADO' : 'ABIERTO'}</p>
+        <p><strong>Batería DC:</strong> ${state.batteryV} V</p>
+        <p><strong>Resistencia equivalente:</strong> ${formatOhms(analysis.Req)}</p>
+        <p><strong>Corriente total:</strong> ${formatCurrent(analysis.It)}</p>
+        <p><strong>Potencia total:</strong> ${formatPower(analysis.Pt)}</p>
+        <table>
+          <thead>
+            <tr><th>R</th><th>Resistencia</th><th>Potencial (V)</th><th>Corriente (I)</th><th>Potencia (P)</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <p style="margin-top:6px; color:#000000;"><strong>Ley de Ohm:</strong> V = I · R &nbsp;|&nbsp; <strong>Potencia:</strong> P = V · I</p>
+      `;
+      drawer.classList.add('open');
+    });
+
+    document.getElementById('btn-show-steps').addEventListener('click', () => {
+      const overlay = document.getElementById('req-board-overlay');
+      if (overlay.classList.contains('open')) closeReqMode();
+      else openReqMode();
+    });
+
+    // Consola interactiva de ingeniería eléctrica para inspeccionar y modificar el circuito
+    window.consolaCircuito = {
+      estado: () => ({
+        bateriaV: state.batteryV,
+        interruptorCerrado: state.switchClosed,
+        modoProtoboard: state.colorMode,
+        seleccionada: state.selectedId,
+        red: JSON.parse(JSON.stringify(state.network))
+      }),
+      setBateria: (voltios) => {
+        const v = Math.max(1, Math.min(100, Number(voltios)));
+        if (isNaN(v)) return;
+        state.batteryV = v;
+        batterySlider.value = v;
+        batteryDisplay.textContent = `${v} V`;
+        saveHistory();
+        renderCircuit();
+      },
+      setResistencia: (id, valor, multiplicador = 1) => {
+        const leaf = findResistor(state.network, id || state.selectedId);
+        const num = Number(valor);
+        if (!leaf || isNaN(num) || num <= 0) return;
+        leaf.val = num;
+        leaf.mult = Number(multiplicador) || 1;
+        saveHistory();
+        renderCircuit();
+      },
+      resetSimple: (voltios = 10, ohmios = 5) => {
+        state.batteryV = Math.max(1, Math.min(100, Number(voltios) || 10));
+        state.nextNum = 2;
+        state.selectedId = 'R1';
+        state.network = {
+          type: 'resistor',
+          id: 'R1',
+          val: Number(ohmios) || 5,
+          mult: 1,
+          ammeter: null,
+          ammeterPos: 'before',
+          voltmeter: false
+        };
+        syncUIFromState();
+        saveHistory();
+        renderCircuit();
+      }
+    };
+
+    function syncUIFromState() {
+      batterySlider.value = state.batteryV;
+      batteryDisplay.textContent = `${state.batteryV} V`;
+      document.getElementById('colors-btn-label').textContent = state.colorMode
+        ? 'Modo Protoboard ACTIVO (Clic para esquemático)'
+        : 'Cambiar modalidad protoboard con resistencias de colores';
+      const btnSim = document.getElementById('btn-simulate');
+      if (state.simulating) {
+        btnSim.classList.add('active');
+        btnSim.innerHTML = '<span>⏹</span> Detener simulación';
+      } else {
+        btnSim.classList.remove('active');
+        btnSim.innerHTML = '<span>▶</span> Inicio de simulación';
+      }
+    }
+
+    // Inicializar
+    saveHistory();
+    renderCircuit();
+  </script>
+</body>
+</html>
