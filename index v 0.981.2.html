@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ App Electricidad DC | Todo Integrado</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #e3f4e1 0%, #fdfbf0 50%, #e1f0f8 100%);
+      color: #172a3a;
+    }
+
+    /* Animaciones SVG para simular el flujo de corriente */
+    @keyframes flowSeries {
+      to { stroke-dashoffset: -40; }
+    }
+    @keyframes flowParallelSlow {
+      to { stroke-dashoffset: -40; }
+    }
+    @keyframes flowParallelFast {
+      to { stroke-dashoffset: -80; }
+    }
+    @keyframes flowParallelVerySlow {
+      to { stroke-dashoffset: -20; }
+    }
+
+    .anim-serie {
+      stroke-dasharray: 6 14;
+      animation: flowSeries 1.2s linear infinite;
+    }
+    .anim-par-total {
+      stroke-dasharray: 8 12;
+      animation: flowParallelFast 0.8s linear infinite;
+    }
+    .anim-par-r1 {
+      stroke-dasharray: 6 14;
+      animation: flowParallelSlow 1.4s linear infinite;
+    }
+    .anim-par-r2 {
+      stroke-dasharray: 8 12;
+      animation: flowParallelFast 0.7s linear infinite;
+    }
+    .anim-par-r3 {
+      stroke-dasharray: 5 15;
+      animation: flowParallelVerySlow 2.2s linear infinite;
+    }
+    .paused {
+      animation-play-state: paused !important;
+    }
+
+    /* Cuadrícula tipo cuaderno de ingeniería para los diagramas */
+    .grid-paper {
+      background-color: #ffffff;
+      background-image: 
+        linear-gradient(to right, rgba(0, 85, 255, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 85, 255, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased">
+
+  <!-- ENCABEZADO STICKY -->
+  <header class="bg-[#172a3a] text-white px-4 py-3.5 shadow-lg border-b-4 border-[#0055ff] sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">⚡</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">App Electricidad DC</h1>
+          <p class="text-xs text-blue-200 hidden sm:block">Simulaciones interactivas, esquemas, fórmulas y podcasts integrados</p>
+        </div>
+      </div>
+      <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Menú principal">
+        <button onclick="mostrarVista('vista-inicio')" id="nav-vista-inicio" class="nav-btn bg-[#0055ff] text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1">
+          <span>🏠</span> Inicio
+        </button>
+        <button onclick="mostrarVista('vista-serie')" id="nav-vista-serie" class="nav-btn bg-slate-700/80 hover:bg-[#0055ff] text-blue-100 hover:text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1">
+          <span>🔗</span> Serie
+        </button>
+        <button onclick="mostrarVista('vista-paralelo')" id="nav-vista-paralelo" class="nav-btn bg-slate-700/80 hover:bg-[#0055ff] text-blue-100 hover:text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1">
+          <span>🔀</span> Paralelo
+        </button>
+        <button onclick="mostrarVista('vista-mixto')" id="nav-vista-mixto" class="nav-btn bg-slate-700/80 hover:bg-[#0055ff] text-blue-100 hover:text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1">
+          <span>🧩</span> Mixto
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <div class="flex-grow">
+
+    <!-- ================= VISTA 1: INICIO ================= -->
+    <main id="vista-inicio" class="vista max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+      <!-- BIENVENIDA -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl sm:text-2xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          Bienvenido a Electricidad circuitos DC (Edición v 0.982.1)
+        </h2>
+        <p class="text-slate-700 leading-relaxed">
+          Aplicación educativa interactiva diseñada para estudiantes de 16 años en adelante. Explora los fundamentos de los circuitos de corriente continua (DC), las ecuaciones fundamentales del Sistema Internacional (SI), la simbología electrónica, la Ley de Ohm, las Leyes de Kirchhoff y simulaciones animadas de circuitos en serie, paralelo y mixtos.
+        </p>
+      </section>
+
+      <!-- OBJETIVOS DE APRENDIZAJE -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          Objetivos de Aprendizaje
+        </h2>
+        <ul class="list-disc list-inside space-y-1.5 text-slate-700">
+          <li>Comprender e identificar las magnitudes eléctricas fundamentales y sus unidades del SI: Volt, Ampere, Ohm y Watt.</li>
+          <li>Aplicar la Ley de Ohm en la resolución de circuitos de corriente continua.</li>
+          <li>Analizar circuitos en serie, paralelo y mixtos aplicando las Leyes de Kirchhoff (conservación de la energía y de la materia).</li>
+          <li>Conectar correctamente instrumentos de medición: amperímetro en serie y voltímetro en paralelo.</li>
+          <li>Calcular la potencia eléctrica consumida por resistencias en circuitos DC.</li>
+        </ul>
+      </section>
+
+      <!-- LEYES FUNDAMENTALES: OHM Y KIRCHHOFF -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          Leyes fundamentales: Ley de Ohm y Leyes de Kirchhoff
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">Ley de Ohm</span>
+            <div class="text-2xl font-serif font-bold text-slate-900 my-2">V = I · R</div>
+            <p class="text-xs text-slate-700">I = V / R &nbsp;·&nbsp; R = V / I<br>La corriente es proporcional al voltaje e inversamente proporcional a la resistencia.</p>
+          </div>
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">1.ª Ley de Kirchhoff (nodos · KCL)</span>
+            <div class="text-2xl font-serif font-bold text-slate-900 my-2">ΣI<sub>entran</sub> = ΣI<sub>salen</sub></div>
+            <p class="text-xs text-slate-700">La corriente que llega a un nodo es igual a la que sale de él (conservación de la carga).</p>
+          </div>
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">2.ª Ley de Kirchhoff (mallas · KVL)</span>
+            <div class="text-2xl font-serif font-bold text-slate-900 my-2">ΣV = 0</div>
+            <p class="text-xs text-slate-700">En una malla cerrada, la suma de las subidas de tensión es igual a la suma de las caídas (conservación de la energía).</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-700 bg-[#e1f0f8] border border-blue-200 rounded-lg p-3">
+          📘 <strong>Para mayor comprensión:</strong> en el <strong>Módulo 1 (circuito en serie)</strong> y en el <strong>Módulo 2 (circuito en paralelo)</strong> estas leyes se explican paso a paso con ejemplos resueltos.
+        </p>
+      </section>
+
+      <!-- 1. UNIDADES Y ECUACIONES BÁSICAS -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          1. Magnitudes, Ecuaciones y Unidades Básicas (SI)
+        </h2>
+        <p class="text-slate-700 mb-4">
+          En electricidad, el <strong>potencial eléctrico</strong> (comúnmente llamado voltaje) es la diferencia de energía por unidad de carga entre dos puntos. Las definiciones fundamentales y unidades del Sistema Internacional (SI) son:
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">Potencial Eléctrico</span>
+            <div class="text-lg font-serif font-bold text-slate-900 my-2">
+              <span class="inline-block align-middle">
+                <span class="block border-b border-slate-900 px-2">Joule</span>
+                <span class="block px-2">Coul</span>
+              </span>
+              <span class="mx-2">= 1 Volt</span>
+            </div>
+            <p class="text-xs text-slate-600">Energía entregada por unidad de carga eléctrica.</p>
+          </div>
+
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">Intensidad de Corriente</span>
+            <div class="text-lg font-serif font-bold text-slate-900 my-2 flex items-center justify-center gap-3">
+              <span>I = <span class="inline-block align-middle"><span class="block border-b border-slate-900 px-1">Q</span><span class="block px-1">t</span></span></span>
+              <span class="border border-slate-800 px-2 py-1 bg-white/80">1 A = <span class="inline-block align-middle"><span class="block border-b border-slate-900 px-1">Coul</span><span class="block px-1">s</span></span></span>
+            </div>
+            <p class="text-xs text-slate-600 font-serif">Carga del electrón: <strong>e⁻ = 1,6 × 10⁻¹⁹ Coul</strong></p>
+          </div>
+
+          <div class="grid-paper border-2 border-slate-800 rounded-xl p-4 text-center shadow-sm">
+            <span class="text-xs font-bold uppercase tracking-wider text-red-700 block mb-1">Ecuación General de Potencia</span>
+            <div class="text-xl font-serif font-bold text-slate-900 my-3">
+              P = V · I
+            </div>
+            <p class="text-xs text-slate-600">Válida para todo circuito eléctrico (en Watts, W).</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-sm text-center rounded-lg overflow-hidden">
+            <thead>
+              <tr class="bg-[#e1f0f8] text-[#172a3a] font-bold">
+                <th class="border border-slate-300 p-2.5">Magnitud</th>
+                <th class="border border-slate-300 p-2.5">Símbolo</th>
+                <th class="border border-slate-300 p-2.5">Unidad SI</th>
+                <th class="border border-slate-300 p-2.5">Símbolo de unidad</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr><td class="border border-slate-300 p-2">Potencial eléctrico</td><td class="border border-slate-300 p-2 font-bold">V</td><td class="border border-slate-300 p-2">Volt</td><td class="border border-slate-300 p-2 font-bold">V</td></tr>
+              <tr class="bg-slate-50"><td class="border border-slate-300 p-2">Corriente eléctrica</td><td class="border border-slate-300 p-2 font-bold">I</td><td class="border border-slate-300 p-2">Ampere</td><td class="border border-slate-300 p-2 font-bold">A</td></tr>
+              <tr><td class="border border-slate-300 p-2">Resistencia eléctrica</td><td class="border border-slate-300 p-2 font-bold">R</td><td class="border border-slate-300 p-2">Ohm</td><td class="border border-slate-300 p-2 font-bold">Ω</td></tr>
+              <tr class="bg-slate-50"><td class="border border-slate-300 p-2">Potencia eléctrica</td><td class="border border-slate-300 p-2 font-bold">P</td><td class="border border-slate-300 p-2">Watt</td><td class="border border-slate-300 p-2 font-bold">W</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. SIMBOLOGÍA DE COMPONENTES BÁSICOS -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          2. Algunos Componentes y sus Símbolos Electrónicos
+        </h2>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <polyline points="10,40 30,40 35,25 42,52 49,25 56,52 63,25 70,52 77,25 82,40 110,40" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="56" y1="6" x2="56" y2="22" stroke="#111" stroke-width="2.5"/>
+              <polyline points="50,15 56,23 62,15" fill="none" stroke="#111" stroke-width="2.5"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Potenciómetro</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <polyline points="10,35 30,35 35,20 42,48 49,20 56,48 63,20 70,48 77,20 82,35 110,35" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Resistencia (Ω)</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="38" x2="105" y2="38" stroke="#111" stroke-width="2.5"/>
+              <polygon points="45,25 45,51 70,38" fill="#111"/>
+              <line x1="70" y1="24" x2="70" y2="52" stroke="#111" stroke-width="3"/>
+              <line x1="62" y1="20" x2="72" y2="10" stroke="#0055ff" stroke-width="2"/>
+              <polyline points="67,10 72,10 72,15" fill="none" stroke="#0055ff" stroke-width="2"/>
+              <line x1="72" y1="24" x2="82" y2="14" stroke="#0055ff" stroke-width="2"/>
+              <polyline points="77,14 82,14 82,19" fill="none" stroke="#0055ff" stroke-width="2"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">LED</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="45" y2="32" stroke="#111" stroke-width="2.5"/>
+              <line x1="45" y1="22" x2="45" y2="42" stroke="#111" stroke-width="3"/>
+              <line x1="55" y1="14" x2="55" y2="50" stroke="#111" stroke-width="2.5"/>
+              <line x1="65" y1="22" x2="65" y2="42" stroke="#111" stroke-width="3"/>
+              <line x1="75" y1="14" x2="75" y2="50" stroke="#111" stroke-width="2.5"/>
+              <line x1="75" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+              <text x="32" y="52" fill="#0055ff" font-size="14" font-weight="bold">−</text>
+              <text x="82" y="52" fill="#dc143c" font-size="14" font-weight="bold">+</text>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Batería</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="52" y2="32" stroke="#111" stroke-width="2.5"/>
+              <line x1="52" y1="22" x2="52" y2="42" stroke="#111" stroke-width="3.5"/>
+              <line x1="66" y1="12" x2="66" y2="52" stroke="#111" stroke-width="2.5"/>
+              <line x1="66" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Pila</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+              <polygon points="45,19 45,45 72,32" fill="#111"/>
+              <line x1="72" y1="18" x2="72" y2="46" stroke="#111" stroke-width="3"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Diodo</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="38" x2="42" y2="38" stroke="#111" stroke-width="2.5"/>
+              <circle cx="44" cy="38" r="3.5" fill="#111"/>
+              <line x1="44" y1="38" x2="76" y2="20" stroke="#111" stroke-width="2.5"/>
+              <circle cx="78" cy="38" r="3.5" fill="none" stroke="#111" stroke-width="2"/>
+              <line x1="81" y1="38" x2="105" y2="38" stroke="#111" stroke-width="2.5"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Interruptor</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="53" y2="32" stroke="#111" stroke-width="2.5"/>
+              <line x1="53" y1="14" x2="53" y2="50" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="14" x2="67" y2="50" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Capacitor en general</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="52" y2="32" stroke="#111" stroke-width="2.5"/>
+              <path d="M 46 14 Q 58 32 46 50" fill="none" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="14" x2="67" y2="50" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Capacitor electrolítico</span>
+          </div>
+          <div class="grid-paper border border-slate-300 rounded-xl p-3 flex flex-col items-center justify-between text-center">
+            <svg viewBox="0 0 120 60" class="w-24 h-12">
+              <line x1="15" y1="32" x2="53" y2="32" stroke="#111" stroke-width="2.5"/>
+              <line x1="53" y1="14" x2="53" y2="50" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="14" x2="67" y2="50" stroke="#111" stroke-width="3"/>
+              <line x1="67" y1="32" x2="105" y2="32" stroke="#111" stroke-width="2.5"/>
+              <line x1="38" y1="12" x2="82" y2="52" stroke="#0055ff" stroke-width="2.2"/>
+              <polyline points="74,52 82,52 82,44" fill="none" stroke="#0055ff" stroke-width="2.2"/>
+            </svg>
+            <span class="text-xs font-bold text-slate-800 mt-1">Capacitor variable (Dial)</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MENÚ DE MÓDULOS -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          3. Módulos de Aprendizaje Interactivos
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-[#fdfbf0] border-2 border-slate-200 hover:border-[#0055ff] rounded-2xl p-5 flex flex-col justify-between transition shadow-sm hover:shadow-md">
+            <div>
+              <div class="text-3xl mb-2">🔗</div>
+              <h3 class="text-lg font-bold text-[#172a3a] mb-2">Módulo 1: Circuito en Serie</h3>
+              <p class="text-sm text-slate-600 mb-4">
+                Un solo camino para la corriente. Simulación animada con batería de 10 V, R1=40 Ω, R2=20 Ω y R3=80 Ω, diagrama esquemático, podcast narrado (voz y transcripción), tutorial paso a paso y Tinkercad.
+              </p>
+            </div>
+            <button onclick="mostrarVista('vista-serie')" class="w-full bg-[#0055ff] hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer">
+              Entrar al módulo →
+            </button>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-2 border-slate-200 hover:border-[#0055ff] rounded-2xl p-5 flex flex-col justify-between transition shadow-sm hover:shadow-md">
+            <div>
+              <div class="text-3xl mb-2">🔀</div>
+              <h3 class="text-lg font-bold text-[#172a3a] mb-2">Módulo 2: Circuito en Paralelo</h3>
+              <p class="text-sm text-slate-600 mb-4">
+                La corriente se reparte por tres caminos. Simulación animada con 10 V, corrientes parciales, potencia disipada, diagrama esquemático, podcast integrado y tutorial interactivo.
+              </p>
+            </div>
+            <button onclick="mostrarVista('vista-paralelo')" class="w-full bg-[#0055ff] hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer">
+              Entrar al módulo →
+            </button>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-2 border-slate-200 hover:border-[#0055ff] rounded-2xl p-5 flex flex-col justify-between transition shadow-sm hover:shadow-md">
+            <div>
+              <div class="text-3xl mb-2">🧩</div>
+              <h3 class="text-lg font-bold text-[#172a3a] mb-2">Módulo 3: Circuito Mixto</h3>
+              <p class="text-sm text-slate-600 mb-4">
+                Serie + paralelo con un protoboard interactivo: medidores, simulación de corriente, LEDs, lupa DUA de alto contraste y reducción a Req paso a paso.
+              </p>
+            </div>
+            <button onclick="mostrarVista('vista-mixto')" class="w-full bg-[#0055ff] hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer">
+              Entrar al módulo →
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= VISTA 2: MÓDULO SERIE ================= -->
+    <main id="vista-serie" class="vista hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-blue-100 pb-3 mb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#0055ff]">🔗 Módulo 1: Circuito en Serie</h2>
+            <p class="text-sm text-slate-600">Una sola trayectoria para la corriente · Conservación de la materia y la energía</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleInterruptorSerie()" id="btn-sw-serie" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition">
+              🔌 Interruptor: CERRADO
+            </button>
+          </div>
+        </div>
+
+        <p class="text-slate-700 mb-4 text-sm sm:text-base">
+          En un <strong>circuito en serie</strong>, los componentes se conectan uno detrás del otro formando un único camino. La <strong>corriente eléctrica (I = 71.43 mA)</strong> es constante en todo el recorrido (Ley de Kirchhoff de corriente), mientras que el <strong>potencial eléctrico (10 V)</strong> se reparte proporcionalmente entre las resistencias (Ley de Kirchhoff de voltaje).
+        </p>
+
+        <div class="bg-[#fdfbf0] border-2 border-slate-800 rounded-2xl p-3 sm:p-5 shadow-inner">
+          <div class="bg-white border border-slate-400 rounded-xl py-2 px-4 text-center mb-3 shadow-xs">
+            <h3 class="font-extrabold text-slate-900 text-sm sm:text-lg">
+              Circuito en SERIE: batería de 10 V con R1 = 40 Ω, R2 = 20 Ω y R3 = 80 Ω
+            </h3>
+          </div>
+
+          <div class="w-full overflow-x-auto">
+            <svg viewBox="0 0 880 340" class="w-full min-w-[640px] h-auto rounded-xl border border-slate-300 grid-paper">
+              <line x1="80" y1="80" x2="80" y2="145" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="80" y1="195" x2="80" y2="280" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="80" y1="280" x2="800" y2="280" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="800" y1="80" x2="800" y2="280" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="80" y1="80" x2="165" y2="80" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="225" y1="80" x2="275" y2="80" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="365" y1="80" x2="435" y2="80" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="525" y1="80" x2="595" y2="80" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+              <line x1="685" y1="80" x2="800" y2="80" stroke="#b87333" stroke-width="8" stroke-linecap="round"/>
+
+              <path id="serie-flow-path" d="M 80 145 L 80 80 L 800 80 L 800 280 L 80 280 L 80 195" fill="none" stroke="#ffd700" stroke-width="4" class="anim-serie"/>
+
+              <g transform="translate(80, 170)">
+                <line x1="-26" y1="-22" x2="26" y2="-22" stroke="#1e293b" stroke-width="5"/>
+                <line x1="-14" y1="-10" x2="14" y2="-10" stroke="#1e293b" stroke-width="6"/>
+                <line x1="-26" y1="4" x2="26" y2="4" stroke="#1e293b" stroke-width="5"/>
+                <line x1="-14" y1="16" x2="14" y2="16" stroke="#1e293b" stroke-width="6"/>
+                <circle cx="0" cy="-22" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+                <text x="-42" y="-18" fill="#b91c1c" font-size="22" font-weight="bold">+</text>
+                <text x="-42" y="28" fill="#0f766e" font-size="22" font-weight="bold">−</text>
+                <text x="34" y="-4" fill="#1e293b" font-size="16" font-weight="800">BATERÍA</text>
+                <text x="34" y="22" fill="#b91c1c" font-size="22" font-weight="900">10 V</text>
+              </g>
+
+              <g transform="translate(165, 80)">
+                <text x="30" y="-32" text-anchor="middle" fill="#1e293b" font-size="13" font-weight="bold">Interruptor</text>
+                <circle cx="0" cy="0" r="5" fill="#fff" stroke="#78350f" stroke-width="2.5"/>
+                <circle cx="60" cy="0" r="5" fill="#fff" stroke="#78350f" stroke-width="2.5"/>
+                <line id="serie-switch-blade" x1="3" y1="0" x2="57" y2="0" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+                <text id="serie-switch-label" x="30" y="26" text-anchor="middle" fill="#0f766e" font-size="13" font-weight="800">CERRADO</text>
+              </g>
+
+              <g transform="translate(275, 62)">
+                <text x="45" y="-16" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="800">R1 = 40 Ω</text>
+                <rect x="0" y="0" width="90" height="36" rx="10" fill="#d2b48c" stroke="#5c4033" stroke-width="2.5"/>
+                <rect x="14" y="2" width="7" height="32" fill="#eab308"/>
+                <rect x="28" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="42" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="70" y="2" width="7" height="32" fill="#d4af37"/>
+                <rect x="-15" y="48" width="120" height="28" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+                <text id="serie-v1-txt" x="45" y="67" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="800">V1 = 2.86 V</text>
+              </g>
+
+              <g transform="translate(435, 62)">
+                <text x="45" y="-16" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="800">R2 = 20 Ω</text>
+                <rect x="0" y="0" width="90" height="36" rx="10" fill="#d2b48c" stroke="#5c4033" stroke-width="2.5"/>
+                <rect x="14" y="2" width="7" height="32" fill="#dc2626"/>
+                <rect x="28" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="42" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="70" y="2" width="7" height="32" fill="#d4af37"/>
+                <rect x="-15" y="48" width="120" height="28" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+                <text id="serie-v2-txt" x="45" y="67" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="800">V2 = 1.43 V</text>
+              </g>
+
+              <g transform="translate(595, 62)">
+                <text x="45" y="-16" text-anchor="middle" fill="#1e293b" font-size="16" font-weight="800">R3 = 80 Ω</text>
+                <rect x="0" y="0" width="90" height="36" rx="10" fill="#d2b48c" stroke="#5c4033" stroke-width="2.5"/>
+                <rect x="14" y="2" width="7" height="32" fill="#64748b"/>
+                <rect x="28" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="42" y="2" width="7" height="32" fill="#111111"/>
+                <rect x="70" y="2" width="7" height="32" fill="#d4af37"/>
+                <rect x="-15" y="48" width="120" height="28" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+                <text id="serie-v3-txt" x="45" y="67" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="800">V3 = 5.71 V</text>
+              </g>
+
+              <g transform="translate(260, 165)">
+                <rect x="0" y="0" width="380" height="74" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+                <text x="190" y="27" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="800">Req = R1 + R2 + R3 = 40 + 20 + 80 = 140 Ω</text>
+                <text id="serie-eq-i" x="190" y="56" text-anchor="middle" fill="#0f766e" font-size="17" font-weight="900">I = V / Req = 10 / 140 = 71.43 mA</text>
+              </g>
+
+              <g transform="translate(800, 185)">
+                <circle cx="0" cy="0" r="20" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                <text x="0" y="7" text-anchor="middle" fill="#b91c1c" font-size="20" font-weight="900">A</text>
+                <rect x="-140" y="-15" width="110" height="30" rx="6" fill="#042f2e" stroke="#0d9488" stroke-width="2"/>
+                <text id="serie-amp-txt" x="-85" y="5" text-anchor="middle" fill="#2dd4bf" font-size="14" font-weight="800">I = 71.43 mA</text>
+              </g>
+            </svg>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 text-center">
+            💡 <strong>Prueba interactiva:</strong> Haz clic en el botón <em>"Interruptor: CERRADO"</em> arriba a la derecha para abrir el circuito y observar qué ocurre con la corriente (0 mA) y las caídas de voltaje.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+          <div class="bg-[#fdfbf0] border-2 border-slate-700 rounded-xl p-4">
+            <h3 class="font-extrabold text-amber-900 border-b border-amber-700 pb-1.5 mb-3">
+              LEYES DE KIRCHHOFF Y CONSERVACIÓN
+            </h3>
+            <div class="space-y-3 text-sm text-slate-800">
+              <div class="bg-white p-3 rounded-lg border border-amber-200">
+                <strong class="text-[#0055ff]">1. Ley de Corriente (Conservación de la Materia / Carga):</strong>
+                <p class="mt-1">Al existir un único camino sin desvíos, la corriente es idéntica en cada punto:</p>
+                <p class="font-mono font-bold text-center mt-1 text-emerald-800">It = I1 = I2 = I3 = 71.43 mA</p>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-amber-200">
+                <strong class="text-[#0055ff]">2. Ley de Voltaje (Conservación de la Energía):</strong>
+                <p class="mt-1">La suma de las caídas de potencial eléctrico en las resistencias iguala exactamente al voltaje de la batería:</p>
+                <p class="font-mono font-bold text-center mt-1 text-red-800">Vtotal = V1 + V2 + V3 = 2.86 V + 1.43 V + 5.71 V = 10.00 V</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-paper border-2 border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Esquema Simbólico de Referencia</span>
+              <span class="text-xs bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-semibold">Otro ejemplo: Req = 200 Ω</span>
+            </div>
+            <svg viewBox="0 0 360 220" class="w-full max-w-sm mx-auto h-auto">
+              <polyline points="85,85 85,45 110,45" fill="none" stroke="#111" stroke-width="2.5"/>
+              <polyline points="110,45 115,32 122,58 129,32 136,58 143,32 150,58 157,32 162,45" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="145" y="22" text-anchor="middle" font-size="14" font-weight="bold" fill="#111">R1 = 100 Ω</text>
+              <polyline points="162,45 225,45 225,75" fill="none" stroke="#111" stroke-width="2.5"/>
+              <polyline points="225,75 238,80 212,87 238,94 212,101 238,108 212,115 238,122 225,127" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="295" y="106" text-anchor="middle" font-size="14" font-weight="bold" fill="#111">R2 = 40 Ω</text>
+              <polyline points="225,127 225,175 180,175" fill="none" stroke="#111" stroke-width="2.5"/>
+              <polyline points="180,175 175,188 168,162 161,188 154,162 147,188 140,162 133,188 128,175" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="155" y="208" text-anchor="middle" font-size="14" font-weight="bold" fill="#111">R3 = 60 Ω</text>
+              <polyline points="128,175 85,175 85,125" fill="none" stroke="#111" stroke-width="2.5"/>
+              <line x1="68" y1="85" x2="102" y2="85" stroke="#111" stroke-width="2.5"/>
+              <line x1="76" y1="95" x2="94" y2="95" stroke="#111" stroke-width="3"/>
+              <line x1="68" y1="105" x2="102" y2="105" stroke="#111" stroke-width="2.5"/>
+              <line x1="76" y1="115" x2="94" y2="115" stroke="#111" stroke-width="3"/>
+              <line x1="85" y1="115" x2="85" y2="125" stroke="#111" stroke-width="2.5"/>
+              <text x="96" y="78" fill="#0055ff" font-size="15" font-weight="bold">+</text>
+              <text x="98" y="132" fill="#0055ff" font-size="15" font-weight="bold">−</text>
+              <text x="38" y="106" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">10 V</text>
+            </svg>
+            <p class="text-xs text-slate-600 text-center">
+              En este esquema alternativo: Req = 100 + 40 + 60 = <strong>200 Ω</strong> → I = 10 V / 200 Ω = <strong>50 mA</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 bg-[#e1f0f8] border-2 border-[#0055ff] rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 class="font-bold text-[#172a3a] text-base sm:text-lg flex items-center gap-2">
+                <span>🎧</span> Podcast: Análisis a Fondo — El Circuito en Serie
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700">
+                Analogía de la autopista de un carril, amperímetro vs. voltímetro, efecto Joule y resolución paso a paso.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="reproducirPodcast('serie')" id="btn-play-serie" class="bg-[#0055ff] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow cursor-pointer flex items-center gap-1.5">
+                <span>▶️</span> Escuchar Narración
+              </button>
+              <button onclick="detenerPodcast()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl cursor-pointer">
+                ⏹️ Detener
+              </button>
+              <button onclick="toggleTranscripcion('trans-serie')" class="bg-white hover:bg-slate-100 text-[#0055ff] border border-[#0055ff] text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl cursor-pointer">
+                📄 Ver Guion / Transcripción
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-700 mt-3 bg-white/80 p-2.5 rounded-lg border border-blue-200">
+            <strong>Regla de oro del laboratorio:</strong> El <em>amperímetro</em> se conecta <strong>en serie</strong> (interrumpiendo el cable para contar los electrones) y el <em>voltímetro</em> se conecta <strong>en paralelo</strong> (abrazando los terminales de la resistencia). ¡Nunca conectes un amperímetro en paralelo sobre la batería o provocarás un cortocircuito!
+          </p>
+
+          <div id="trans-serie" class="hidden mt-3 bg-white rounded-xl p-4 border border-blue-200 max-h-64 overflow-y-auto text-xs sm:text-sm space-y-2 text-slate-700 leading-relaxed">
+            <p class="font-bold text-[#0055ff] border-b pb-1">Resumen dialogado del episodio (Circuito en Serie):</p>
+            <p><strong>1. Conceptos básicos y efecto Pinball:</strong> A nivel microscópico, la resistencia actúa como centros de dispersión donde los electrones chocan y generan fricción térmica (efecto Joule).</p>
+            <p><strong>2. Instrumentos de medición:</strong> El amperímetro tiene resistencia interna casi nula y se intercala en serie. El voltímetro mide diferencia de potencial y se coloca en paralelo por fuera del componente.</p>
+            <p><strong>3. La regla del carril único (KCL):</strong> Al haber un solo camino sin desvíos, entran 71.43 mA y salen 71.43 mA en cada resistencia (R1 = 40 Ω, R2 = 20 Ω, R3 = 80 Ω; Req = 140 Ω).</p>
+            <p><strong>4. Analogía de la montaña (KVL):</strong> La batería sube los electrones a una cima de 10 V. Cada resistencia es un escalón de bajada: V1 = 2.86 V, V2 = 1.43 V y V3 = 5.71 V. Al dar la vuelta completa, 2.86 + 1.43 + 5.71 = 10.00 V exactos.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- HERRAMIENTAS DE REFERENCIA -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          Herramientas de Referencia Rápida
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="font-bold text-slate-800 mb-2">⚡ Símbolos eléctricos básicos</h3>
+            <table class="w-full border-collapse text-sm text-center">
+              <thead>
+                <tr class="bg-[#e1f0f8]">
+                  <th class="border border-slate-300 p-2">Símbolo</th>
+                  <th class="border border-slate-300 p-2">Elemento</th>
+                  <th class="border border-slate-300 p-2">Función</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-2 font-mono font-bold">▭ / ⏦</td><td class="border border-slate-300 p-2">Resistencia</td><td class="border border-slate-300 p-2">Se opone al paso de corriente</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-2 font-mono font-bold">+| |−</td><td class="border border-slate-300 p-2">Batería / Fuente DC</td><td class="border border-slate-300 p-2">Entrega potencial eléctrico</td></tr>
+                <tr><td class="border border-slate-300 p-2 font-mono font-bold">—o/ o—</td><td class="border border-slate-300 p-2">Interruptor</td><td class="border border-slate-300 p-2">Abre o cierra el circuito</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-2 font-bold text-red-700">Ⓐ</td><td class="border border-slate-300 p-2">Amperímetro</td><td class="border border-slate-300 p-2">Mide corriente (en serie)</td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold text-blue-700">Ⓥ</td><td class="border border-slate-300 p-2">Voltímetro</td><td class="border border-slate-300 p-2">Mide potencial (en paralelo)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-800 mb-2">🎨 Código de colores (resistencias)</h3>
+            <table class="w-full border-collapse text-xs sm:text-sm text-center">
+              <thead>
+                <tr class="bg-[#e1f0f8]">
+                  <th class="border border-slate-300 p-1.5">Color</th>
+                  <th class="border border-slate-300 p-1.5">Valor (1.ª y 2.ª banda)</th>
+                  <th class="border border-slate-300 p-1.5">Multiplicador (3.ª banda)</th>
+                  <th class="border border-slate-300 p-1.5">Tolerancia (4.ª banda)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-black align-middle mr-1"></span>Negro</td><td class="border border-slate-300 p-1">0</td><td class="border border-slate-300 p-1">×10⁰</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-[#6b3e1e] align-middle mr-1"></span>Marrón</td><td class="border border-slate-300 p-1">1</td><td class="border border-slate-300 p-1">×10¹</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-red-600 align-middle mr-1"></span>Rojo</td><td class="border border-slate-300 p-1">2</td><td class="border border-slate-300 p-1">×10²</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-orange-500 align-middle mr-1"></span>Naranja</td><td class="border border-slate-300 p-1">3</td><td class="border border-slate-300 p-1">×10³</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-yellow-400 align-middle mr-1"></span>Amarillo</td><td class="border border-slate-300 p-1">4</td><td class="border border-slate-300 p-1">×10⁴</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-green-600 align-middle mr-1"></span>Verde</td><td class="border border-slate-300 p-1">5</td><td class="border border-slate-300 p-1">×10⁵</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-blue-600 align-middle mr-1"></span>Azul</td><td class="border border-slate-300 p-1">6</td><td class="border border-slate-300 p-1">×10⁶</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-purple-700 align-middle mr-1"></span>Violeta</td><td class="border border-slate-300 p-1">7</td><td class="border border-slate-300 p-1">×10⁷</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-slate-500 align-middle mr-1"></span>Gris</td><td class="border border-slate-300 p-1">8</td><td class="border border-slate-300 p-1">×10⁸</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-white border border-slate-600 align-middle mr-1"></span>Blanco</td><td class="border border-slate-300 p-1">9</td><td class="border border-slate-300 p-1">×10⁹</td><td class="border border-slate-300 p-1">—</td></tr>
+                <tr><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-[#d4af37] align-middle mr-1"></span>Dorado</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1 font-semibold">±5 %</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-1"><span class="inline-block w-3.5 h-3.5 rounded-full bg-[#c0c0c0] align-middle mr-1"></span>Plateado</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1 font-semibold">±10 %</td></tr>
+                <tr><td class="border border-slate-300 p-1 font-medium text-slate-600">Sin banda</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1">—</td><td class="border border-slate-300 p-1 font-semibold">±20 %</td></tr>
+              </tbody>
+            </table>
+            <p class="text-xs text-slate-600 mt-2">Valor = (1.ª cifra · 2.ª cifra) × multiplicador (3.ª banda), con tolerancia en la 4.ª banda (dorado ±5 %, plateado ±10 %, sin banda ±20 %). Ej.: amarillo-negro-negro = 40 × 10⁰ = <strong>40 Ω</strong>; marrón-negro-naranja = 10 × 10³ = <strong>10 kΩ</strong>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TUTORIAL INTERACTIVO SERIE -->
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          Tutorial Interactivo: Resuelve el Ejemplo Paso a Paso
+        </h2>
+        <p class="text-sm text-slate-700 mb-4">Datos: <strong>V = 10 V</strong>, <strong>R1 = 40 Ω</strong>, <strong>R2 = 20 Ω</strong>, <strong>R3 = 80 Ω</strong>.</p>
+
+        <div class="space-y-3">
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 1 — Resistencia equivalente (Req):</strong> Req = 40 + 20 + 80 = 
+            <input type="number" id="s-req" step="any" placeholder="Ω" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkSerieReq()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-s-req"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 2 — Corriente total (I):</strong> I = V / Req (en mA) = 
+            <input type="number" id="s-it" step="any" placeholder="mA" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkSerieIt()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-s-it"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 3 — Potencial eléctrico en R1 (V1):</strong> V1 = I × R1 (en V) = 
+            <input type="number" id="s-v1" step="any" placeholder="V" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkSerieV1()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-s-v1"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 4 — Potencial eléctrico en R2 y R3:</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span>V2 = <input type="number" id="s-v2" step="any" placeholder="V" class="w-24 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>V3 = <input type="number" id="s-v3" step="any" placeholder="V" class="w-24 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <button onclick="checkSerieV23()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            </div>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-s-v23"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 5 — Verificación KVL:</strong> Suma V1 + V2 + V3 = 
+            <input type="number" id="s-suma" step="any" placeholder="V" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkSerieSuma()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-s-suma"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          🛠️ Taller Virtual en Tinkercad (Serie)
+        </h2>
+        <div class="bg-[#e3f4e1] border-2 border-[#2ecc40] rounded-xl p-4 text-sm text-slate-800">
+          <ol class="list-decimal list-inside space-y-1.5">
+            <li>Ingresa a <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener" class="text-[#0055ff] font-bold underline">Tinkercad Circuits</a>.</li>
+            <li>Añade una protoboard, una fuente de suministro de 10 V y tres resistencias de 40 Ω, 20 Ω y 80 Ω.</li>
+            <li>Conéctalas en serie formando una sola trayectoria con un interruptor deslizante.</li>
+            <li>Intercala un multímetro en modo Amperímetro en serie (debe marcar ≈ <strong>71.4 mA</strong>).</li>
+            <li>Conecta un multímetro en modo Voltímetro en paralelo a cada resistencia: <strong>V1 ≈ 2.86 V</strong>, <strong>V2 ≈ 1.43 V</strong>, <strong>V3 ≈ 5.71 V</strong>.</li>
+          </ol>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= VISTA 3: MÓDULO PARALELO ================= -->
+    <main id="vista-paralelo" class="vista hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-blue-100 pb-3 mb-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-[#0055ff]">🔀 Módulo 2: Circuito en Paralelo</h2>
+            <p class="text-sm text-slate-600">La corriente se reparte por tres caminos · El diseño de nuestros hogares</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="toggleInterruptorParalelo()" id="btn-sw-paralelo" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition">
+              🔌 Interruptor: CERRADO
+            </button>
+          </div>
+        </div>
+
+        <p class="text-slate-700 mb-4 text-sm sm:text-base">
+          En un <strong>circuito en paralelo</strong>, todas las ramas están conectadas entre los mismos dos nodos (<strong>Nodo A</strong> y <strong>Nodo B</strong>). Por ello, el <strong>potencial eléctrico es idéntico (10 V)</strong> en cada resistencia, mientras que la <strong>corriente total (0.875 A)</strong> se divide según la oposición de cada camino.
+        </p>
+
+        <div class="bg-[#e1f0f8] border-2 border-slate-800 rounded-2xl p-3 sm:p-5 shadow-inner">
+          <div class="bg-white border border-slate-400 rounded-xl py-2 px-4 text-center mb-3 shadow-xs">
+            <h3 class="font-extrabold text-slate-900 text-sm sm:text-lg">
+              Circuito en PARALELO: batería de 10 V con R1 = 40 Ω, R2 = 20 Ω y R3 = 80 Ω
+            </h3>
+          </div>
+
+          <div class="w-full overflow-x-auto">
+            <svg viewBox="0 0 920 360" class="w-full min-w-[680px] h-auto rounded-xl border border-slate-300 grid-paper">
+              <line x1="75" y1="65" x2="75" y2="145" stroke="#eab308" stroke-width="8" stroke-linecap="round"/>
+              <line x1="75" y1="205" x2="75" y2="310" stroke="#eab308" stroke-width="8" stroke-linecap="round"/>
+              <line x1="75" y1="65" x2="115" y2="65" stroke="#eab308" stroke-width="8" stroke-linecap="round"/>
+              <line x1="175" y1="65" x2="800" y2="65" stroke="#eab308" stroke-width="8" stroke-linecap="round"/>
+              <line x1="75" y1="310" x2="800" y2="310" stroke="#eab308" stroke-width="8" stroke-linecap="round"/>
+              <line x1="290" y1="65" x2="290" y2="310" stroke="#eab308" stroke-width="8"/>
+              <line x1="545" y1="65" x2="545" y2="310" stroke="#eab308" stroke-width="8"/>
+              <line x1="800" y1="65" x2="800" y2="310" stroke="#eab308" stroke-width="8"/>
+
+              <path id="par-flow-main" d="M 75 145 L 75 65 L 290 65" fill="none" stroke="#b91c1c" stroke-width="4" class="anim-par-total"/>
+              <path id="par-flow-r1" d="M 290 65 L 290 310 L 75 310" fill="none" stroke="#0284c7" stroke-width="3.5" class="anim-par-r1"/>
+              <path id="par-flow-r2" d="M 290 65 L 545 65 L 545 310 L 290 310" fill="none" stroke="#059669" stroke-width="4" class="anim-par-r2"/>
+              <path id="par-flow-r3" d="M 545 65 L 800 65 L 800 310 L 545 310" fill="none" stroke="#7c3aed" stroke-width="3" class="anim-par-r3"/>
+
+              <g transform="translate(75, 175)">
+                <line x1="-26" y1="-25" x2="26" y2="-25" stroke="#1e293b" stroke-width="5"/>
+                <line x1="-14" y1="-12" x2="14" y2="-12" stroke="#1e293b" stroke-width="6"/>
+                <line x1="-26" y1="5" x2="26" y2="5" stroke="#1e293b" stroke-width="5"/>
+                <line x1="-14" y1="18" x2="14" y2="18" stroke="#1e293b" stroke-width="6"/>
+                <circle cx="0" cy="-25" r="5" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+                <text x="-42" y="-20" fill="#b91c1c" font-size="22" font-weight="bold">+</text>
+                <text x="-42" y="30" fill="#0f766e" font-size="22" font-weight="bold">−</text>
+                <text x="32" y="-6" fill="#1e293b" font-size="15" font-weight="800">BATERÍA</text>
+                <text x="32" y="20" fill="#b91c1c" font-size="22" font-weight="900">10 V</text>
+              </g>
+
+              <g transform="translate(95, 232)">
+                <rect x="0" y="0" width="175" height="62" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+                <text x="87" y="20" text-anchor="middle" fill="#1e293b" font-size="11.5" font-weight="800">1/Req = 1/40 + 1/20 + 1/80</text>
+                <text x="87" y="48" text-anchor="middle" fill="#0f766e" font-size="18" font-weight="900">Req = 11.43 Ω</text>
+              </g>
+
+              <g transform="translate(115, 65)">
+                <text x="30" y="-22" text-anchor="middle" fill="#1e293b" font-size="12" font-weight="bold">Interruptor</text>
+                <circle cx="0" cy="0" r="5" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>
+                <circle cx="60" cy="0" r="5" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>
+                <line id="par-switch-blade" x1="3" y1="0" x2="57" y2="0" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+              </g>
+
+              <g transform="translate(215, 65)">
+                <circle cx="0" cy="0" r="18" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                <text x="0" y="6" text-anchor="middle" fill="#b91c1c" font-size="18" font-weight="900">A</text>
+                <rect x="-52" y="24" width="104" height="24" rx="5" fill="#042f2e" stroke="#0d9488" stroke-width="1.5"/>
+                <text id="par-it-txt" x="0" y="40" text-anchor="middle" fill="#2dd4bf" font-size="12.5" font-weight="800">It = 0.875 A</text>
+              </g>
+
+              <circle cx="290" cy="65" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+              <text x="302" y="54" fill="#1e293b" font-size="12" font-weight="800">Nodo A</text>
+              <circle cx="545" cy="65" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+              <circle cx="290" cy="310" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+              <text x="302" y="298" fill="#1e293b" font-size="12" font-weight="800">Nodo B</text>
+              <circle cx="545" cy="310" r="6" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>
+
+              <g transform="translate(290, 108)">
+                <circle cx="0" cy="0" r="16" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                <text x="0" y="6" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="900">A</text>
+                <rect x="24" y="-13" width="106" height="24" rx="5" fill="#042f2e" stroke="#0d9488" stroke-width="1.5"/>
+                <text id="par-i1-txt" x="77" y="3" text-anchor="middle" fill="#2dd4bf" font-size="12.5" font-weight="800">I1 = 0.25 A</text>
+                <rect x="-16" y="35" width="32" height="84" rx="8" fill="#d2b48c" stroke="#5c4033" stroke-width="2"/>
+                <rect x="-14" y="46" width="28" height="6" fill="#eab308"/>
+                <rect x="-14" y="58" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="70" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="98" width="28" height="6" fill="#d4af37"/>
+                <text x="-24" y="82" text-anchor="end" fill="#1e293b" font-size="14" font-weight="800">R1 = 40 Ω</text>
+                <rect x="24" y="40" width="104" height="26" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+                <text id="par-v1-txt" x="76" y="58" text-anchor="middle" fill="#1e293b" font-size="13.5" font-weight="800">V1 = 10 V</text>
+                <text id="par-p1-txt" x="26" y="96" fill="#1e293b" font-size="13.5" font-weight="800">P1 = 2.50 W</text>
+              </g>
+
+              <g transform="translate(545, 108)">
+                <circle cx="0" cy="0" r="16" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                <text x="0" y="6" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="900">A</text>
+                <rect x="24" y="-13" width="106" height="24" rx="5" fill="#042f2e" stroke="#0d9488" stroke-width="1.5"/>
+                <text id="par-i2-txt" x="77" y="3" text-anchor="middle" fill="#2dd4bf" font-size="12.5" font-weight="800">I2 = 0.50 A</text>
+                <rect x="-16" y="35" width="32" height="84" rx="8" fill="#d2b48c" stroke="#5c4033" stroke-width="2"/>
+                <rect x="-14" y="46" width="28" height="6" fill="#dc2626"/>
+                <rect x="-14" y="58" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="70" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="98" width="28" height="6" fill="#d4af37"/>
+                <text x="-24" y="82" text-anchor="end" fill="#1e293b" font-size="14" font-weight="800">R2 = 20 Ω</text>
+                <rect x="24" y="40" width="104" height="26" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+                <text id="par-v2-txt" x="76" y="58" text-anchor="middle" fill="#1e293b" font-size="13.5" font-weight="800">V2 = 10 V</text>
+                <text id="par-p2-txt" x="26" y="96" fill="#1e293b" font-size="13.5" font-weight="800">P2 = 5.00 W</text>
+              </g>
+
+              <g transform="translate(800, 108)">
+                <circle cx="0" cy="0" r="16" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                <text x="0" y="6" text-anchor="middle" fill="#b91c1c" font-size="16" font-weight="900">A</text>
+                <rect x="20" y="-13" width="96" height="24" rx="5" fill="#042f2e" stroke="#0d9488" stroke-width="1.5"/>
+                <text id="par-i3-txt" x="68" y="3" text-anchor="middle" fill="#2dd4bf" font-size="12" font-weight="800">I3 = 0.125 A</text>
+                <rect x="-16" y="35" width="32" height="84" rx="8" fill="#d2b48c" stroke="#5c4033" stroke-width="2"/>
+                <rect x="-14" y="46" width="28" height="6" fill="#64748b"/>
+                <rect x="-14" y="58" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="70" width="28" height="6" fill="#111111"/>
+                <rect x="-14" y="98" width="28" height="6" fill="#d4af37"/>
+                <text x="-24" y="82" text-anchor="end" fill="#1e293b" font-size="14" font-weight="800">R3 = 80 Ω</text>
+                <rect x="20" y="40" width="94" height="26" rx="5" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+                <text id="par-v3-txt" x="67" y="58" text-anchor="middle" fill="#1e293b" font-size="13.5" font-weight="800">V3 = 10 V</text>
+                <text id="par-p3-txt" x="22" y="96" fill="#1e293b" font-size="13.5" font-weight="800">P3 = 1.25 W</text>
+              </g>
+            </svg>
+          </div>
+          <p class="text-xs text-slate-700 mt-2 text-center">
+            💡 Observa la velocidad de las partículas: por <strong>R2 (20 Ω)</strong> fluye el doble de corriente (<strong>0.50 A</strong>) que por R1, disipando la mayor potencia (<strong>5.00 W</strong>).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-5">
+          <div class="bg-[#fdfbf0] border-2 border-slate-700 rounded-xl p-4">
+            <h3 class="font-extrabold text-[#172a3a] border-b border-amber-700 pb-1.5 mb-3">
+              LEYES DE KIRCHHOFF Y CONSERVACIÓN (PARALELO)
+            </h3>
+            <div class="space-y-3 text-sm text-slate-800">
+              <div class="bg-white p-3 rounded-lg border border-blue-200">
+                <strong class="text-[#0055ff]">1. Ley de Voltaje (Conservación de la Energía):</strong>
+                <p class="mt-1">Todas las ramas comparten los nodos A y B, recibiendo exactamente el mismo potencial eléctrico:</p>
+                <p class="font-mono font-bold text-center mt-1 text-red-800">Vtotal = V1 = V2 = V3 = 10.00 V</p>
+              </div>
+              <div class="bg-white p-3 rounded-lg border border-blue-200">
+                <strong class="text-[#0055ff]">2. Ley de Corriente en el Nodo A (Conservación de la Materia):</strong>
+                <p class="mt-1">La corriente total que entra al Nodo A es igual a la suma de las corrientes que salen por cada rama:</p>
+                <p class="font-mono font-bold text-center mt-1 text-emerald-800">It = I1 + I2 + I3 = 0.25 A + 0.50 A + 0.125 A = 0.875 A</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-paper border-2 border-slate-700 rounded-xl p-4 flex flex-col justify-between">
+            <div class="flex justify-between items-center mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Esquema Simbólico en Paralelo</span>
+              <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold">Req = 11.43 Ω</span>
+            </div>
+            <svg viewBox="0 0 420 210" class="w-full max-w-md mx-auto h-auto">
+              <line x1="70" y1="35" x2="340" y2="35" stroke="#111" stroke-width="2.5"/>
+              <line x1="70" y1="180" x2="340" y2="180" stroke="#111" stroke-width="2.5"/>
+              <line x1="70" y1="35" x2="70" y2="85" stroke="#111" stroke-width="2.5"/>
+              <line x1="54" y1="85" x2="86" y2="85" stroke="#111" stroke-width="2.5"/>
+              <line x1="62" y1="95" x2="78" y2="95" stroke="#111" stroke-width="3"/>
+              <line x1="54" y1="105" x2="86" y2="105" stroke="#111" stroke-width="2.5"/>
+              <line x1="62" y1="115" x2="78" y2="115" stroke="#111" stroke-width="3"/>
+              <line x1="70" y1="115" x2="70" y2="180" stroke="#111" stroke-width="2.5"/>
+              <text x="82" y="78" fill="#0055ff" font-size="15" font-weight="bold">+</text>
+              <text x="84" y="132" fill="#0055ff" font-size="15" font-weight="bold">−</text>
+              <text x="28" y="106" text-anchor="middle" font-size="15" font-weight="bold" fill="#111">10 V</text>
+              <line x1="160" y1="35" x2="160" y2="75" stroke="#111" stroke-width="2.5"/>
+              <polyline points="160,75 172,80 148,87 172,94 148,101 172,108 148,115 172,122 160,127" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="160" y1="127" x2="160" y2="180" stroke="#111" stroke-width="2.5"/>
+              <text x="198" y="148" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111">R1 = 40 Ω</text>
+              <line x1="250" y1="35" x2="250" y2="75" stroke="#111" stroke-width="2.5"/>
+              <polyline points="250,75 262,80 238,87 262,94 238,101 262,108 238,115 262,122 250,127" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="250" y1="127" x2="250" y2="180" stroke="#111" stroke-width="2.5"/>
+              <text x="288" y="148" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111">R2 = 20 Ω</text>
+              <line x1="340" y1="35" x2="340" y2="75" stroke="#111" stroke-width="2.5"/>
+              <polyline points="340,75 352,80 328,87 352,94 328,101 352,108 328,115 352,122 340,127" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="340" y1="127" x2="340" y2="180" stroke="#111" stroke-width="2.5"/>
+              <text x="380" y="148" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111">R3 = 80 Ω</text>
+            </svg>
+            <p class="text-xs text-slate-600 text-center">
+              Cada rama opera de forma independiente conectada directamente a los <strong>10 V</strong> de la batería.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-6 bg-[#e1f0f8] border-2 border-[#0055ff] rounded-2xl p-4 sm:p-5">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h3 class="font-bold text-[#172a3a] text-base sm:text-lg flex items-center gap-2">
+                <span>🎧</span> Podcast: Análisis a Fondo — El Circuito en Paralelo
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-700">
+                ¿Por qué apagar el televisor no apaga la nevera? Analogía del supermercado, autopista con más carriles y potencia eléctrica.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="reproducirPodcast('paralelo')" id="btn-play-paralelo" class="bg-[#0055ff] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow cursor-pointer flex items-center gap-1.5">
+                <span>▶️</span> Escuchar Narración
+              </button>
+              <button onclick="detenerPodcast()" class="bg-slate-700 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl cursor-pointer">
+                ⏹️ Detener
+              </button>
+              <button onclick="toggleTranscripcion('trans-paralelo')" class="bg-white hover:bg-slate-100 text-[#0055ff] border border-[#0055ff] text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl cursor-pointer">
+                📄 Ver Guion / Transcripción
+              </button>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-700 mt-3 bg-white/80 p-2.5 rounded-lg border border-blue-200">
+            <strong>Conclusión clave:</strong> Añadir resistencias en paralelo es equivalente a abrir más carriles en una autopista congestionada: la resistencia equivalente total <strong>disminuye (11.43 Ω)</strong>, permitiendo que fluya mayor corriente total desde la fuente (<strong>0.875 A</strong>).
+          </p>
+
+          <div id="trans-paralelo" class="hidden mt-3 bg-white rounded-xl p-4 border border-blue-200 max-h-64 overflow-y-auto text-xs sm:text-sm space-y-2 text-slate-700 leading-relaxed">
+            <p class="font-bold text-[#0055ff] border-b pb-1">Resumen dialogado del episodio (Circuito en Paralelo):</p>
+            <p><strong>1. Independencia de los electrodomésticos:</strong> En una vivienda, todos los aparatos reciben el mismo potencial eléctrico entre los nodos A y B (10 V en nuestro modelo) para funcionar sin robarse voltaje.</p>
+            <p><strong>2. Analogía de las cajas de supermercado (KCL):</strong> Los electrones prefieren la fila con menos resistencia (R2 = 20 Ω deja pasar 0.50 A), mientras R1 (40 Ω) deja pasar 0.25 A y R3 (80 Ω) solo 0.125 A. Total: 0.875 A.</p>
+            <p><strong>3. Paradoja de la resistencia equivalente:</strong> Al abrir más caminos paralelos, 1/Req = 1/40 + 1/20 + 1/80 = 7/80, por lo que Req = 11.43 Ω (siempre menor que la resistencia más pequeña del grupo).</p>
+            <p><strong>4. Potencia eléctrica (P = V · I):</strong> R2 consume 5.00 W (más de la mitad de los 8.75 W totales del circuito), trabajando más duro y disipando más calor.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-4">
+          Resumen Numérico y Leyes en Paralelo
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="font-bold text-slate-800 mb-2">⚡ Comportamiento físico</h3>
+            <table class="w-full border-collapse text-sm text-center">
+              <thead>
+                <tr class="bg-[#e1f0f8]">
+                  <th class="border border-slate-300 p-2">Concepto</th>
+                  <th class="border border-slate-300 p-2">Comportamiento</th>
+                  <th class="border border-slate-300 p-2">Principio</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-2 font-semibold">Potencial</td><td class="border border-slate-300 p-2">V1 = V2 = V3 = 10 V</td><td class="border border-slate-300 p-2">KVL (energía)</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-2 font-semibold">Corriente</td><td class="border border-slate-300 p-2">It = I1 + I2 + I3</td><td class="border border-slate-300 p-2">KCL (materia)</td></tr>
+                <tr><td class="border border-slate-300 p-2 font-semibold">Resistencia</td><td class="border border-slate-300 p-2">1/Req = Σ(1/Ri)</td><td class="border border-slate-300 p-2">Req &lt; R menor</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-2 font-semibold">Potencia</td><td class="border border-slate-300 p-2">P = V × I</td><td class="border border-slate-300 p-2">Watt (W)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-800 mb-2">📌 Tabla de resultados (10 V)</h3>
+            <table class="w-full border-collapse text-sm text-center">
+              <thead>
+                <tr class="bg-[#e1f0f8]">
+                  <th class="border border-slate-300 p-2">Rama</th>
+                  <th class="border border-slate-300 p-2">R (Ω)</th>
+                  <th class="border border-slate-300 p-2">V (V)</th>
+                  <th class="border border-slate-300 p-2">I (A)</th>
+                  <th class="border border-slate-300 p-2">P (W)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="border border-slate-300 p-2 font-bold">R1</td><td class="border border-slate-300 p-2">40</td><td class="border border-slate-300 p-2">10</td><td class="border border-slate-300 p-2">0.25</td><td class="border border-slate-300 p-2">2.50</td></tr>
+                <tr class="bg-slate-50"><td class="border border-slate-300 p-2 font-bold">R2</td><td class="border border-slate-300 p-2">20</td><td class="border border-slate-300 p-2">10</td><td class="border border-slate-300 p-2">0.50</td><td class="border border-slate-300 p-2">5.00</td></tr>
+                <tr><td class="border border-slate-300 p-2 font-bold">R3</td><td class="border border-slate-300 p-2">80</td><td class="border border-slate-300 p-2">10</td><td class="border border-slate-300 p-2">0.125</td><td class="border border-slate-300 p-2">1.25</td></tr>
+                <tr class="bg-amber-50 font-bold text-slate-900">
+                  <td class="border border-slate-300 p-2">Total</td>
+                  <td class="border border-slate-300 p-2">11.43</td>
+                  <td class="border border-slate-300 p-2">10</td>
+                  <td class="border border-slate-300 p-2">0.875</td>
+                  <td class="border border-slate-300 p-2">8.75</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          Tutorial Interactivo: Resuelve el Ejemplo Paso a Paso
+        </h2>
+        <p class="text-sm text-slate-700 mb-4">Datos: <strong>V = 10 V</strong>, <strong>R1 = 40 Ω</strong>, <strong>R2 = 20 Ω</strong>, <strong>R3 = 80 Ω</strong>.</p>
+
+        <div class="space-y-3">
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 1 — Potencial eléctrico en cada rama (KVL):</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span>V1 = <input type="number" id="p-v1" step="any" placeholder="V" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>V2 = <input type="number" id="p-v2" step="any" placeholder="V" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>V3 = <input type="number" id="p-v3" step="any" placeholder="V" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <button onclick="checkParV()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            </div>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-p-v"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 2 — Corriente en cada rama (I = V / R en A):</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span>I1 = <input type="number" id="p-i1" step="any" placeholder="A" class="w-24 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>I2 = <input type="number" id="p-i2" step="any" placeholder="A" class="w-24 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>I3 = <input type="number" id="p-i3" step="any" placeholder="A" class="w-24 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <button onclick="checkParI()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            </div>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-p-i"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 3 — Corriente total (KCL):</strong> It = I1 + I2 + I3 (en A) = 
+            <input type="number" id="p-it" step="any" placeholder="A" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkParIt()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-p-it"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 4 — Resistencia equivalente (1/Req = 1/40 + 1/20 + 1/80):</strong> Req = 
+            <input type="number" id="p-req" step="any" placeholder="Ω" class="w-28 p-1.5 border border-slate-300 rounded-lg mx-1" />
+            <button onclick="checkParReq()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-p-req"></div>
+          </div>
+
+          <div class="bg-[#fdfbf0] border-l-4 border-[#0055ff] p-4 rounded-r-xl">
+            <strong>Paso 5 — Potencia eléctrica (P = V × I en Watts):</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span>P1 = <input type="number" id="p-p1" step="any" placeholder="W" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>P2 = <input type="number" id="p-p2" step="any" placeholder="W" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>P3 = <input type="number" id="p-p3" step="any" placeholder="W" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <span>Pt = <input type="number" id="p-pt" step="any" placeholder="W" class="w-20 p-1.5 border border-slate-300 rounded-lg" /></span>
+              <button onclick="checkParP()" class="bg-[#0055ff] hover:bg-blue-700 text-white text-sm font-semibold px-3.5 py-1.5 rounded-lg cursor-pointer">Comprobar</button>
+            </div>
+            <div class="mt-1.5 font-semibold text-sm" id="fb-p-p"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          🛠️ Taller Virtual en Tinkercad (Paralelo)
+        </h2>
+        <div class="bg-[#e3f4e1] border-2 border-[#2ecc40] rounded-xl p-4 text-sm text-slate-800">
+          <ol class="list-decimal list-inside space-y-1.5">
+            <li>Ingresa a <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener" class="text-[#0055ff] font-bold underline">Tinkercad Circuits</a>.</li>
+            <li>Añade una protoboard, una fuente de 10 V y tres resistencias de 40 Ω, 20 Ω y 80 Ω.</li>
+            <li>Conéctalas en paralelo entre los rieles positivo (Nodo A) y negativo (Nodo B) con un interruptor general.</li>
+            <li>Conecta un amperímetro en serie en la línea principal (≈ <strong>875 mA / 0.875 A</strong>) y luego en cada rama (<strong>250 mA</strong>, <strong>500 mA</strong>, <strong>125 mA</strong>).</li>
+            <li>Conecta un voltímetro en paralelo entre A y B y comprueba <strong>10.0 V</strong> en todas las ramas.</li>
+          </ol>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ================= VISTA 4: MÓDULO MIXTO (CON PROTOBOARD INTERACTIVO) ================= -->
+    <main id="vista-mixto" class="vista hidden max-w-6xl mx-auto px-4 py-6 space-y-6">
+      <section class="bg-white rounded-2xl p-6 shadow-md border border-slate-200">
+        <h2 class="text-xl sm:text-2xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-2 mb-3">
+          🧩 Módulo 3: Circuito Mixto (Serie + Paralelo)
+        </h2>
+        <p class="text-slate-700">
+          Un <strong>circuito mixto</strong> combina agrupaciones en serie y en paralelo. Para resolverlo, se reducen primero los bloques en paralelo a una resistencia equivalente parcial y luego se suman en serie con el resto del circuito.
+        </p>
+      </section>
+
+      <!-- PROTOBOARD INTERACTIVO: MÓDULO 3 COMPLETO Y CORREGIDO (DUA + PCB GRANDE + 260V) -->
+      <section class="bg-white rounded-2xl p-3 sm:p-5 shadow-md border border-slate-200">
+        <div class="mb-3">
+          <h2 class="text-xl sm:text-2xl font-bold text-[#0055ff] border-b-2 border-blue-100 pb-3">
+            🔧 PCB interactivo — Simulador de montaje
+          </h2>
+          <p class="text-sm text-slate-600 mt-2">
+            Arma circuitos mixtos con cableado continuo, medidores (A y V), simulación del flujo de corriente y reducción a Req paso a paso. <strong>Accesibilidad DUA:</strong> pasa el cursor sobre cualquier resistencia, LED, batería o pantalla para ampliar sus datos en una lupa de alto contraste.
+          </p>
+        </div>
+        <iframe id="iframe-protoboard-modulo3" title="PCB interactivo"
+          style="display:block;width:100%;height:1050px;border:0;border-radius:14px;background:#0a2c5e;"
+          loading="lazy" referrerpolicy="no-referrer"
+          srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;es&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;PCB interactivo | Electricidad DC&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:&#x27;Segoe UI&#x27;,system-ui,Arial,sans-serif;background:linear-gradient(135deg,#e3f4e1 0%,#fdfbf0 50%,#e1f0f8 100%);color:#172a3a;min-height:100dvh;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
+.app{flex:1;display:flex;min-height:0}
+aside{background:#fff;width:270px;min-width:235px;overflow-y:auto;padding:8px 10px;border-right:3px solid #e3d6c0;display:flex;flex-direction:column;gap:5px}
+h1{color:#0055ff;font-size:1.12rem;border-bottom:2px solid #dbeafe;padding-bottom:4px}
+.tb{display:flex;align-items:center;gap:8px;background:0;border:0;cursor:pointer;text-align:left;padding:3px 2px;border-radius:8px;width:100%;font:inherit}
+.tb:hover{background:#0055ff14}.tb:active{transform:scale(.98)}
+.ci{width:36px;height:36px;min-width:36px;border-radius:50%;border:2.5px solid #2f4bff;background:#fff;display:flex;align-items:center;justify-content:center;font:800 .95rem Georgia,serif;color:#111}
+.tl{font-size:.8rem;font-weight:700;line-height:1.15}
+.rw{display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600}
+input[type=number],select{border:2px solid #1e293b;border-radius:4px;padding:3px 4px;font:700 .85rem inherit;background:#fff}
+#rv{width:58px;text-align:center}#bs{width:100%;accent-color:#3b4ce2}
+.st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8px 10px 14px;gap:12px;position:relative}
+#panel-abajo{display:none;width:100%;max-width:1320px;background:#071c3b;color:#e2e8f0;border:3px solid #38bdf8;border-radius:14px;padding:16px 20px;box-shadow:0 10px 26px #0006;font-size:.92rem;line-height:1.55}
+#panel-abajo h2{color:#7dd3fc;font-size:1.12rem;margin-bottom:10px;border-bottom:1.5px solid #1e3a5f;padding-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+#panel-abajo .step-box{background:#0b264e;border-left:4px solid #facc15;border-radius:8px;padding:10px 14px;margin-bottom:10px}
+#panel-abajo .step-title{color:#fde047;font-weight:800;font-size:.96rem;margin-bottom:4px}
+#panel-abajo .calc-line{font-family:Consolas,&#x27;Courier New&#x27;,monospace;font-size:.88rem;color:#e0f2fe;margin:2px 0;white-space:pre-wrap}
+#panel-abajo .calc-ok{color:#86efac;font-weight:700}
+#panel-abajo .calc-warn{color:#fdba74;font-weight:700}
+#panel-abajo .calc-err{color:#fca5a5;font-weight:700}
+#panel-abajo .req-btns{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+#panel-abajo button.pbtn{background:#0f3b7a;color:#fff;border:2px solid #7dd3fc;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:.86rem}
+#panel-abajo button.pbtn:hover:not(:disabled){background:#1d4ed8}
+#panel-abajo button.pbtn:disabled{opacity:.35;cursor:not-allowed}
+#bd{width:100%;max-width:1320px;height:100%;max-height:840px;aspect-ratio:1293/704;border-radius:18px;box-shadow:0 14px 32px #0009;background:radial-gradient(circle at 50% 48%,#164b91 0%,#0d356b 62%,#08234a 100%);overflow:hidden}
+#bd svg{width:100%;height:100%;display:block}
+svg text{font-family:&#x27;Segoe UI&#x27;,Arial,sans-serif}
+.fl{stroke-dasharray:3 13;stroke-linecap:round;animation:fw 1s linear infinite;pointer-events:none}
+@keyframes fw{to{stroke-dashoffset:-32}}
+.pop{animation:pop .7s both;transform-box:fill-box;transform-origin:center}
+@keyframes pop{from{opacity:0;transform:scale(.5)}}
+.fi{animation:fi .5s both}@keyframes fi{from{opacity:0}}
+.hit{cursor:pointer;fill:transparent}.hit:hover{stroke:#38bdf8;stroke-width:3.5}.hit.sel{stroke:#facc15;stroke-width:4}
+.btn{cursor:pointer}.btn:hover circle,.btn:hover rect{filter:brightness(1.15)}
+#dua-zoom{position:fixed;pointer-events:none;z-index:50;display:none;background:#071730f5;border:3px solid #facc15;border-radius:14px;padding:12px 16px;color:#fff;box-shadow:0 14px 32px #000a;min-width:260px;max-width:370px;line-height:1.45}
+#dua-zoom .dz-title{font-size:1.15rem;font-weight:900;color:#fde047;margin-bottom:4px}
+#dua-zoom .dz-row{font-size:1rem;font-weight:700;color:#e0f2fe}
+#dua-zoom .dz-sub{font-size:.9rem;color:#86efac;margin-top:4px}
+footer{background:#fffc;border-top:2px solid #dbeafe;padding:5px 14px;font-size:.76rem;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
+b.h{color:#0055ff}
+.pw{animation:pw 1.2s ease-in-out infinite}@keyframes pw{50%{opacity:.35}}
+.msg{position:fixed;inset:0;background:#0f172a88;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.msg&gt;div{background:#fff;border:3px solid #0055ff;border-radius:14px;padding:16px 20px;max-width:420px;box-shadow:0 12px 30px #0006;font-size:.9rem;line-height:1.45}
+.msg button{margin-top:12px;background:#0055ff;color:#fff;border:0;border-radius:8px;padding:7px 16px;font-weight:700;cursor:pointer;float:right}
+@media(max-width:820px){body{overflow:auto;height:auto;min-height:100dvh}.app{flex-direction:column}aside{width:100%;max-width:none;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:3px solid #dbeafe}aside&gt;.tb{width:calc(50% - 4px)}aside&gt;*{flex:none}.st{padding:6px}#bd{height:auto;max-height:none}}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div class=&quot;app&quot;&gt;
+&lt;aside&gt;
+ &lt;h1&gt;PCB interactivo&lt;/h1&gt;
+ &lt;div class=&quot;rw&quot;&gt;Valor de R &lt;input type=&quot;number&quot; id=&quot;rv&quot; min=&quot;1&quot; max=&quot;1000&quot; step=&quot;any&quot; value=&quot;5&quot;&gt;
+  &lt;select id=&quot;rm&quot;&gt;&lt;option value=&quot;1000000000&quot;&gt;GΩ&lt;/option&gt;&lt;option value=&quot;1000000&quot;&gt;MΩ&lt;/option&gt;&lt;option value=&quot;1000&quot;&gt;kΩ&lt;/option&gt;&lt;option value=&quot;1&quot; selected&gt;Ω&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+ &lt;div class=&quot;rw&quot; style=&quot;flex-wrap:wrap&quot;&gt;&lt;span&gt;Batería&lt;/span&gt;&lt;b id=&quot;bv&quot; style=&quot;color:#0055ff&quot;&gt;10 V&lt;/b&gt;&lt;input type=&quot;range&quot; id=&quot;bs&quot; min=&quot;1&quot; max=&quot;260&quot; value=&quot;10&quot;&gt;&lt;/div&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bsr&quot;&gt;&lt;span class=&quot;ci&quot;&gt;━&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;R en serie&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bpa&quot;&gt;&lt;span class=&quot;ci&quot;&gt;∥&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;R en paralelo&lt;/span&gt;&lt;/button&gt;
+ &lt;div class=&quot;rw&quot;&gt;&lt;button class=&quot;tb&quot; id=&quot;bls&quot; style=&quot;flex:1;width:auto&quot; title=&quot;Agregar LED en serie a la seleccionada&quot;&gt;&lt;span class=&quot;ci&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#0055ff&quot; stroke-width=&quot;2.2&quot; stroke-linejoin=&quot;round&quot; stroke-linecap=&quot;round&quot;&gt;&lt;path d=&quot;M6 6v13l10-6.5z&quot;/&gt;&lt;path d=&quot;M17 6v13&quot;/&gt;&lt;path d=&quot;M13 3l3-2.5M17 5l3-2.5&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;LED en serie&lt;/span&gt;&lt;/button&gt;&lt;select id=&quot;lc&quot; title=&quot;Color del LED&quot;&gt;&lt;option value=&quot;r&quot;&gt;Rojo&lt;/option&gt;&lt;option value=&quot;y&quot;&gt;Amarillo&lt;/option&gt;&lt;option value=&quot;g&quot;&gt;Verde&lt;/option&gt;&lt;option value=&quot;b&quot;&gt;Azul&lt;/option&gt;&lt;option value=&quot;w&quot;&gt;Blanco&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bld&quot; title=&quot;Agregar un LED en paralelo (rama nueva con su propia resistencia calculada)&quot;&gt;&lt;span class=&quot;ci&quot;&gt;&lt;svg width=&quot;20&quot; height=&quot;20&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#0055ff&quot; stroke-width=&quot;2.2&quot; stroke-linejoin=&quot;round&quot; stroke-linecap=&quot;round&quot;&gt;&lt;path d=&quot;M6 6v13l10-6.5z&quot;/&gt;&lt;path d=&quot;M17 6v13&quot;/&gt;&lt;path d=&quot;M13 3l3-2.5M17 5l3-2.5&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;LED en paralelo&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bam&quot;&gt;&lt;span class=&quot;ci&quot;&gt;A&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Agregar / quitar amperímetro&lt;/span&gt;&lt;/button&gt;
+ &lt;div class=&quot;rw&quot; style=&quot;padding-left:44px;font-size:.74rem&quot;&gt;Posición &lt;select id=&quot;ap&quot;&gt;&lt;option value=&quot;b&quot;&gt;Antes de R&lt;/option&gt;&lt;option value=&quot;a&quot;&gt;Después de R&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bvm&quot;&gt;&lt;span class=&quot;ci&quot;&gt;V&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Agregar / quitar voltímetro&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bdel&quot;&gt;&lt;span class=&quot;ci&quot;&gt;✕&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Quitar R seleccionada&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bco&quot;&gt;&lt;span class=&quot;ci&quot; style=&quot;border:0;background:none;padding:0&quot;&gt;&lt;svg width=&quot;34&quot; height=&quot;34&quot; viewBox=&quot;0 0 36 36&quot;&gt;&lt;circle cx=&quot;18&quot; cy=&quot;18&quot; r=&quot;17&quot; fill=&quot;#0aa0ea&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;14.5&quot; width=&quot;4&quot; height=&quot;7&quot; rx=&quot;1.2&quot; fill=&quot;#e11d2e&quot;/&gt;&lt;rect x=&quot;11.5&quot; y=&quot;14.5&quot; width=&quot;4&quot; height=&quot;7&quot; rx=&quot;1.2&quot; fill=&quot;#3b49d6&quot;/&gt;&lt;rect x=&quot;17&quot; y=&quot;14.5&quot; width=&quot;4&quot; height=&quot;7&quot; rx=&quot;1.2&quot; fill=&quot;#17a34a&quot;/&gt;&lt;rect x=&quot;22.5&quot; y=&quot;14.5&quot; width=&quot;4&quot; height=&quot;7&quot; rx=&quot;1.2&quot; fill=&quot;#fbbf24&quot;/&gt;&lt;/svg&gt;&lt;/span&gt;&lt;span class=&quot;tl&quot; id=&quot;cl&quot;&gt;Cambiar a resistencias de colores&lt;/span&gt;&lt;/button&gt;
+ &lt;div id=&quot;cc&quot; style=&quot;display:none;background:#fff;border:2px solid #0aa0ea;border-radius:10px;padding:6px 8px;font-size:.74rem;line-height:1.5&quot;&gt;&lt;/div&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bca&quot;&gt;&lt;span class=&quot;ci&quot;&gt;Σ&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Mostrar cálculos del circuito&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bli&quot;&gt;&lt;span class=&quot;ci&quot;&gt;💡&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Análisis de LED y batería&lt;/span&gt;&lt;/button&gt;
+ &lt;button class=&quot;tb&quot; id=&quot;bre&quot;&gt;&lt;span class=&quot;ci&quot;&gt;⏦&lt;/span&gt;&lt;span class=&quot;tl&quot;&gt;Modo Req (paso a paso)&lt;/span&gt;&lt;/button&gt;
+&lt;/aside&gt;
+&lt;section class=&quot;st&quot; id=&quot;st&quot;&gt;&lt;div id=&quot;bd&quot;&gt;
+&lt;svg id=&quot;sv&quot; viewBox=&quot;0 0 1293 704&quot;&gt;
+ &lt;defs&gt;
+  &lt;radialGradient id=&quot;pcbBg&quot; cx=&quot;50%&quot; cy=&quot;48%&quot; r=&quot;65%&quot;&gt;
+   &lt;stop offset=&quot;0%&quot; stop-color=&quot;#1856a3&quot;/&gt;
+   &lt;stop offset=&quot;62%&quot; stop-color=&quot;#0d356b&quot;/&gt;
+   &lt;stop offset=&quot;100%&quot; stop-color=&quot;#072042&quot;/&gt;
+  &lt;/radialGradient&gt;
+ &lt;/defs&gt;
+ &lt;rect width=&quot;1293&quot; height=&quot;704&quot; rx=&quot;20&quot; fill=&quot;url(#pcbBg)&quot;/&gt;
+ &lt;rect x=&quot;10&quot; y=&quot;10&quot; width=&quot;1273&quot; height=&quot;684&quot; rx=&quot;16&quot; fill=&quot;none&quot; stroke=&quot;#93c5fd88&quot; stroke-width=&quot;2.5&quot;/&gt;
+ &lt;rect x=&quot;38&quot; y=&quot;38&quot; width=&quot;1217&quot; height=&quot;628&quot; rx=&quot;8&quot; fill=&quot;none&quot; stroke=&quot;#bfdbfe66&quot; stroke-width=&quot;1.8&quot;/&gt;
+ &lt;g id=&quot;PCB_ART&quot;&gt;&lt;/g&gt;
+ &lt;g id=&quot;L&quot;&gt;&lt;/g&gt;
+&lt;/svg&gt;&lt;/div&gt;
+&lt;div id=&quot;panel-abajo&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
+&lt;/section&gt;
+&lt;/div&gt;
+&lt;div id=&quot;dua-zoom&quot; role=&quot;tooltip&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;msg&quot; id=&quot;msg&quot;&gt;&lt;div&gt;&lt;p id=&quot;msgt&quot;&gt;&lt;/p&gt;&lt;button onclick=&quot;$(&#x27;msg&#x27;).style.display=&#x27;none&#x27;&quot;&gt;Entendido&lt;/button&gt;&lt;div style=&quot;clear:both&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;footer&gt;&lt;span&gt;💡 &lt;b class=&quot;h&quot;&gt;Pasa el mouse sobre un componente&lt;/b&gt; para ampliar sus datos (DUA) · Edita R1 o cualquier R seleccionada arriba.&lt;/span&gt;&lt;span&gt;&lt;b class=&quot;h&quot;&gt;Batería:&lt;/b&gt; 1 V – 260 V · Nodos en minúsculas (nodo a / nodo b).&lt;/span&gt;&lt;/footer&gt;
+&lt;script&gt;
+const W=1293,H=704,$=i=&gt;document.getElementById(i);
+let S={V:10,sw:true,color:false,sim:false,sel:&#x27;R1&#x27;,n:2,panel:null,nd:1,net:{t:&#x27;r&#x27;,id:&#x27;R1&#x27;,v:5,m:1,a:null,ap:&#x27;b&#x27;,vm:false}},hist=[],hi=-1,RD=null,G,LAST_O={},syncingRV=false;
+const notify=t=&gt;{$(&#x27;msgt&#x27;).innerHTML=String(t).replace(/\n/g,&#x27;&lt;br&gt;&#x27;);$(&#x27;msg&#x27;).style.display=&#x27;flex&#x27;};
+const isL=n=&gt;n.t==&#x27;r&#x27;,clone=o=&gt;JSON.parse(JSON.stringify(o));
+const R=n=&gt;isL(n)?n.v*n.m:n.t==&#x27;s&#x27;?n.c.reduce((s,c)=&gt;s+R(c),0):1/n.c.reduce((s,c)=&gt;s+1/R(c),0);
+const flat=n=&gt;{if(isL(n))return n;const c=[];n.c.forEach(k=&gt;{k=flat(k);k.t==n.t?c.push(...k.c):c.push(k)});return c.length==1?c[0]:{...n,c}};
+const leaves=n=&gt;isL(n)?[n]:n.c.flatMap(leaves),find=(n,id)=&gt;leaves(n).find(l=&gt;l.id==id);
+const rep=(n,id,f)=&gt;isL(n)?(n.id==id?f(n):n):{...n,c:n.c.map(k=&gt;rep(k,id,f))};
+const del=(n,id)=&gt;isL(n)?n:flat({...n,c:n.c.filter(k=&gt;!(isL(k)&amp;&amp;k.id==id)).map(k=&gt;del(k,id))});
+function solve(n,v,i,o){if(isL(n))o[n.id]={V:v,I:i};else if(n.t==&#x27;s&#x27;)n.c.forEach(k=&gt;solve(k,i*R(k),i,o));else n.c.forEach(k=&gt;solve(k,v,v/R(k),o));return o}
+const cI=(n,o)=&gt;isL(n)?o[n.id].I:n.t==&#x27;s&#x27;?cI(n.c[0],o):n.c.reduce((s,k)=&gt;s+cI(k,o),0);
+const LED={r:{n:&#x27;rojo&#x27;,vf:2,If:.02,imax:.03,c:&#x27;#ef4444&#x27;},y:{n:&#x27;amarillo&#x27;,vf:2.1,If:.02,imax:.03,c:&#x27;#facc15&#x27;},g:{n:&#x27;verde&#x27;,vf:2.2,If:.02,imax:.03,c:&#x27;#22c55e&#x27;},b:{n:&#x27;azul&#x27;,vf:3,If:.02,imax:.03,c:&#x27;#3b82f6&#x27;},w:{n:&#x27;blanco&#x27;,vf:3.2,If:.02,imax:.03,c:&#x27;#f1f5f9&#x27;}},RLED=10;
+let LST={};
+const E12=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2,10];
+function e12(r){if(!(r&gt;0))return 1;const d=10**Math.floor(Math.log10(r)),x=r/d;return d*E12.find(v=&gt;v&gt;=x-1e-9)}
+function norm(o){let m=1;while(o/m&gt;=1000&amp;&amp;m&lt;1e9)m*=1000;return{v:+(o/m).toPrecision(3),m}}
+const allOn=n=&gt;Object.fromEntries(leaves(n).map(l=&gt;[l.id,1])),has=(n,t)=&gt;n===t||(!isL(n)&amp;&amp;n.c.some(k=&gt;has(k,t)));
+function thev(n,on){
+ if(isL(n))return n.led?(on[n.id]?{E:LED[n.led].vf,R:RLED}:{open:1}):{E:0,R:R(n)};
+ const t=n.c.map(k=&gt;thev(k,on));
+ if(n.t==&#x27;s&#x27;)return t.some(x=&gt;x.open)?{open:1}:{E:t.reduce((s,x)=&gt;s+x.E,0),R:t.reduce((s,x)=&gt;s+x.R,0)};
+ const c=t.filter(x=&gt;!x.open);if(!c.length)return{open:1};const G2=c.reduce((s,x)=&gt;s+1/x.R,0);return{E:c.reduce((s,x)=&gt;s+x.E/x.R,0)/G2,R:1/G2}}
+function thSee(n,t,Vp,Rp,on){
+ if(n===t)return{V:Vp,R:Rp};
+ const c=n.c.find(k=&gt;has(k,t)),o=n.c.filter(k=&gt;k!==c).map(k=&gt;thev(k,on)).filter(x=&gt;!x.open);
+ if(n.t==&#x27;s&#x27;)return thSee(c,t,Vp-o.reduce((s,x)=&gt;s+x.E,0),Rp+o.reduce((s,x)=&gt;s+x.R,0),on);
+ let V,Rr;if(Rp&lt;1e-12){V=Vp;Rr=0}else{const G2=1/Rp+o.reduce((s,x)=&gt;s+1/x.R,0);Rr=1/G2;V=Rr*(Vp/Rp+o.reduce((s,x)=&gt;s+x.E/x.R,0))}
+ return thSee(c,t,V,Rr,on)}
+function sol1(net,burnt){
+ const ls=leaves(net).filter(l=&gt;l.led&amp;&amp;!burnt[l.id]),V=S.V;
+ if(!S.sw){const o={};leaves(net).forEach(l=&gt;o[l.id]={V:0,I:0});return{o,I:0}}
+ let best=null;
+ for(let m=(1&lt;&lt;ls.length)-1;m&gt;=0;m--){
+  const on={};leaves(net).forEach(l=&gt;{if(l.led)on[l.id]=false});ls.forEach((l,i)=&gt;on[l.id]=!!(m&gt;&gt;i&amp;1));
+  const o={},t=thev(net,on),I=t.open?0:(V-t.E)/t.R;
+  const dist=(n,v,i)=&gt;{
+   if(isL(n)){o[n.id]={V:v,I:i};return}
+   const t2=n.c.map(c=&gt;thev(c,on));
+   if(n.t==&#x27;s&#x27;){let used=0,no=0;t2.forEach(x=&gt;{if(x.open)no++;else used+=x.E*(i&gt;0?1:0)+x.R*i});
+    n.c.forEach((c,j)=&gt;{if(t2[j].open)dist(c,(v-used)/no,0);else dist(c,t2[j].E*(i&gt;0?1:0)+t2[j].R*i,i)})}
+   else n.c.forEach((c,j)=&gt;dist(c,v,t2[j].open?0:(v-t2[j].E)/t2[j].R))};
+  dist(net,V,I);
+  const ok=ls.every(l=&gt;on[l.id]?o[l.id].I&gt;1e-9:o[l.id].V&lt;=LED[l.led].vf+1e-9);
+  if(ok||m==0){best={o,I};if(ok)break}}
+ return best}
+function sol(net){const burnt={},raw={};let r;
+ for(let it=0;it&lt;13;it++){r=sol1(net,burnt);const nb=leaves(net).filter(l=&gt;l.led&amp;&amp;!burnt[l.id]&amp;&amp;r.o[l.id].I&gt;LED[l.led].imax+1e-9);if(!nb.length||!S.sw)break;nb.forEach(l=&gt;{burnt[l.id]=1;raw[l.id]=r.o[l.id].I})}
+ r.burnt=burnt;r.raw=raw;return r}
+const BRL=[&#x27;apenas visible&#x27;,&#x27;tenue&#x27;,&#x27;medio&#x27;,&#x27;normal&#x27;,&#x27;muy brillante&#x27;];
+function ledInfo(net,o,q){const out={},al=allOn(net);
+ leaves(net).filter(l=&gt;l.led).forEach(l=&gt;{
+  const c=LED[l.led],d=o[l.id],th=thSee(net,l,S.V,0,al),bu=q.burnt[l.id],I=bu?0:d.I,rr=th.V&gt;c.vf?(th.V-c.vf)/c.If:0,Ih=bu?q.raw[l.id]:I,x=I/c.If,im=c.imax*1e3;
+  let k,p,col,msg;
+  if(bu){k=&#x27;burnt&#x27;;p=&#x27;LED QUEMADO&#x27;;col=&#x27;#fca5a5&#x27;;msg=[`LED QUEMADO: habría circulado ${fI(Ih)} &gt; Imáx ${im} mA.`,`Necesita R en serie ≥ ${fO(e12(rr))}.`]}
+  else if(!S.sw){k=&#x27;sw&#x27;;p=&#x27;&#x27;;col=&#x27;#94a3b8&#x27;;msg=[&#x27;Interruptor abierto: no circula corriente.&#x27;]}
+  else if(th.V&lt;=c.vf+1e-9){k=&#x27;nov&#x27;;p=&#x27;V &lt; Vf&#x27;;col=&#x27;#fde68a&#x27;;msg=[`Tensión insuficiente: ${fV(Math.max(th.V,0))} &lt; Vf = ${c.vf} V.`]}
+  else if(I&lt;3e-4){k=&#x27;off&#x27;;p=&#x27;Apagado&#x27;;col=&#x27;#cbd5e1&#x27;;msg=[&#x27;Apagado: otra rama mantiene su tensión por debajo de Vf.&#x27;]}
+  else if(x&lt;.6){k=&#x27;hiR&#x27;;p=&#x27;R muy alta&#x27;;col=&#x27;#93c5fd&#x27;;msg=[`R muy alta: ${fI(I)} (${Math.round(x*100)}% de If). Ideal ≈ ${fO(e12(rr))}.`]}
+  else if(x&gt;1.1){k=&#x27;loR&#x27;;p=&#x27;R insuficiente&#x27;;col=&#x27;#fdba74&#x27;;msg=[`R insuficiente: ${fI(I)} &gt; If (Imáx ${im} mA). Total ideal ≈ ${fO(e12(rr))}.`]}
+  else{k=&#x27;ok&#x27;;p=&#x27;Corriente OK&#x27;;col=&#x27;#86efac&#x27;;msg=[`Corriente adecuada: ${fI(I)} (${Math.round(x*100)}% de If).`]}
+  out[l.id]={k,p,col,msg,th,rr,x,lv:bu?&#x27;quemado&#x27;:I&lt;3e-4?&#x27;apagado&#x27;:x&lt;.05?BRL[0]:x&lt;.25?BRL[1]:x&lt;.6?BRL[2]:x&lt;=1.1?BRL[3]:BRL[4]}});
+ return out}
+const hasRes=n=&gt;isL(n)?!n.led:n.t==&#x27;s&#x27;?n.c.some(hasRes):n.c.every(hasRes);
+function ledRule(n){let bare=0;const w=m=&gt;{if(!isL(m)){if(m.t==&#x27;p&#x27;&amp;&amp;m.c.some(k=&gt;isL(k)&amp;&amp;k.led))bare=1;m.c.forEach(w)}};w(n);
+ if(bare)return &#x27;Un LED no puede ir directamente en paralelo sin su propia resistencia limitadora. Usa «LED en paralelo».&#x27;;
+ const chk=(m,p)=&gt;isL(m)?(!m.led||p):m.t==&#x27;s&#x27;?m.c.every(k=&gt;chk(k,p||m.c.some(j=&gt;j!==k&amp;&amp;hasRes(j)))):m.c.every(k=&gt;chk(k,false));
+ return chk(n,false)?&#x27;&#x27;:&#x27;Un LED sin resistencia limitadora en serie se quema. Debe haber al menos una R en serie con él.&#x27;}
+const sg=(x,d=3)=&gt;+x.toPrecision(d);
+const fO=r=&gt;!isFinite(r)?&#x27;∞&#x27;:r&gt;=1e9?sg(r/1e9)+&#x27; GΩ&#x27;:r&gt;=1e6?sg(r/1e6)+&#x27; MΩ&#x27;:r&gt;=1e3?sg(r/1e3)+&#x27; kΩ&#x27;:r&gt;=1?sg(r)+&#x27; Ω&#x27;:sg(r*1e3)+&#x27; mΩ&#x27;;
+const fI=i=&gt;i==0?&#x27;0.00 A&#x27;:i&lt;1e-3?sg(i*1e6)+&#x27; µA&#x27;:i&lt;1?sg(i*1e3)+&#x27; mA&#x27;:sg(i)+&#x27; A&#x27;;
+const fV=v=&gt;v==0?&#x27;0.00 V&#x27;:v&lt;1?sg(v*1e3)+&#x27; mV&#x27;:sg(v)+&#x27; V&#x27;;
+const fP=p=&gt;p==0?&#x27;0 W&#x27;:p&lt;1?sg(p*1e3)+&#x27; mW&#x27;:p&gt;=1e3?sg(p/1e3)+&#x27; kW&#x27;:sg(p)+&#x27; W&#x27;;
+const CC=[&#x27;#111111&#x27;,&#x27;#6b3e1e&#x27;,&#x27;#dc2626&#x27;,&#x27;#f97316&#x27;,&#x27;#facc15&#x27;,&#x27;#16a34a&#x27;,&#x27;#2563eb&#x27;,&#x27;#7c3aed&#x27;,&#x27;#64748b&#x27;,&#x27;#f8fafc&#x27;],GOLD=&#x27;#b8902f&#x27;;
+const CN=[&#x27;negro&#x27;,&#x27;marrón&#x27;,&#x27;rojo&#x27;,&#x27;naranja&#x27;,&#x27;amarillo&#x27;,&#x27;verde&#x27;,&#x27;azul&#x27;,&#x27;violeta&#x27;,&#x27;gris&#x27;,&#x27;blanco&#x27;];
+function bcode(r){const x=r.toExponential(1).split(&#x27;e&#x27;);let m=Math.round(parseFloat(x[0])*10),e=parseInt(x[1],10)-1;if(m&gt;=100){m=10;e++}return{d1:Math.floor(m/10),d2:m%10,e:Math.max(0,Math.min(9,e))}}
+function bands(r){const c=bcode(r);return[CC[c.d1],CC[c.d2],CC[c.e],GOLD]}
+function bnames(r){const c=bcode(r);return[CN[c.d1],CN[c.d2],CN[c.e],&#x27;dorado (±5 %)&#x27;].join(&#x27;-&#x27;)}
+function meas(n){
+ if(isL(n)){const t=48;return{w:150+(n.a?74:0),ty:t,h:t+(n.vm?104:46)}}
+ const m=n.c.map(meas);
+ if(n.t==&#x27;s&#x27;){const ty=Math.max(...m.map(a=&gt;a.ty));return{w:m.reduce((s,a)=&gt;s+a.w,0)+16*(m.length-1),ty,h:ty+Math.max(...m.map(a=&gt;a.h-a.ty)),m}}
+ let y=0,f,l;m.forEach((a,i)=&gt;{const c=y+a.ty;if(!i)f=c;l=c;y+=a.h+10});
+ return{w:Math.max(...m.map(a=&gt;a.w))+40,ty:(f+l)/2,h:y-10,m}}
+const dur=I=&gt;Math.max(.4,Math.min(2.6,1.35-.25*Math.log10(I)));
+function wr(p,I){const d=&#x27;M&#x27;+p.map(a=&gt;a.join(&#x27; &#x27;)).join(&#x27;L&#x27;);G.w.push(`&lt;path d=&quot;${d}&quot;/&gt;`);if(S.sim&amp;&amp;I&gt;0)G.f.push(`&lt;path class=&quot;fl&quot; style=&quot;animation-duration:${dur(I)}s&quot; d=&quot;${d}&quot;/&gt;`)}
+const dot=(x,y)=&gt;G.c.push(`&lt;circle cx=&quot;${x}&quot; cy=&quot;${y}&quot; r=&quot;5&quot; fill=&quot;#fbbf24&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;1.5&quot;/&gt;`);
+function bus(xx,E,T,left){[-1,1].forEach(sd=&gt;{const t=T.filter(a=&gt;sd&lt;0?a.y&lt;E-.5:a.y&gt;E+.5).sort((a,b)=&gt;Math.abs(a.y-E)-Math.abs(b.y-E));let rem=t.reduce((s,a)=&gt;s+a.I,0),pv=E;t.forEach(a=&gt;{wr(left?[[xx,pv],[xx,a.y]]:[[xx,a.y],[xx,pv]],rem);rem-=a.I;pv=a.y})})}
+function drawPcbArt(){
+ let p=&#x27;&#x27;;
+ // Regla perimetral y pistas de la lámina PCB azul sin cuadrícula
+ for(let x=52;x&lt;W-52;x+=14){
+  const t=x%70==0?16:(x%28==0?11:7);
+  p+=`&lt;line x1=&quot;${x}&quot; y1=&quot;14&quot; x2=&quot;${x}&quot; y2=&quot;${14+t}&quot; stroke=&quot;#cbd5e199&quot; stroke-width=&quot;1.1&quot;/&gt;`;
+  p+=`&lt;line x1=&quot;${x}&quot; y1=&quot;${H-14}&quot; x2=&quot;${x}&quot; y2=&quot;${H-14-t}&quot; stroke=&quot;#cbd5e199&quot; stroke-width=&quot;1.1&quot;/&gt;`;
+ }
+ for(let y=52;y&lt;H-52;y+=14){
+  const t=y%70==0?16:(y%28==0?11:7);
+  p+=`&lt;line x1=&quot;14&quot; y1=&quot;${y}&quot; x2=&quot;${14+t}&quot; y2=&quot;${y}&quot; stroke=&quot;#cbd5e199&quot; stroke-width=&quot;1.1&quot;/&gt;`;
+  p+=`&lt;line x1=&quot;${W-14}&quot; y1=&quot;${y}&quot; x2=&quot;${W-14-t}&quot; y2=&quot;${y}&quot; stroke=&quot;#cbd5e199&quot; stroke-width=&quot;1.1&quot;/&gt;`;
+ }
+ // Trazos dorados y buses decorativos en el borde de la PCB
+ p+=`&lt;path d=&quot;M64 46 H330 L356 68 H936 L962 46 H1229&quot; fill=&quot;none&quot; stroke=&quot;#d4af3766&quot; stroke-width=&quot;2.2&quot;/&gt;`;
+ p+=`&lt;path d=&quot;M64 ${H-46} H345 L371 ${H-68} H922 L948 ${H-46} H1229&quot; fill=&quot;none&quot; stroke=&quot;#d4af3766&quot; stroke-width=&quot;2.2&quot;/&gt;`;
+ p+=`&lt;path d=&quot;M52 24 H290 L306 34 H986 L1002 24 H1241&quot; fill=&quot;none&quot; stroke=&quot;#93c5fd55&quot; stroke-width=&quot;1.5&quot;/&gt;`;
+ p+=`&lt;path d=&quot;M52 ${H-24} H290 L306 ${H-34} H986 L1002 ${H-24} H1241&quot; fill=&quot;none&quot; stroke=&quot;#93c5fd55&quot; stroke-width=&quot;1.5&quot;/&gt;`;
+ [[110,46],[128,46],[146,46],[1183,46],[1165,46],[1147,46],[110,H-46],[128,H-46],[1183,H-46],[1165,H-46]].forEach(([cx,cy])=&gt;{
+  p+=`&lt;circle cx=&quot;${cx}&quot; cy=&quot;${cy}&quot; r=&quot;4.2&quot; fill=&quot;#d4af37cc&quot; stroke=&quot;#fef08a&quot; stroke-width=&quot;1&quot;/&gt;`;
+ });
+ // Pads SMD y encapsulados en los bordes superior/inferior
+ [220,234,248,1020,1034,1048].forEach(x=&gt;{
+  p+=`&lt;rect x=&quot;${x}&quot; y=&quot;42&quot; width=&quot;9&quot; height=&quot;14&quot; rx=&quot;1.5&quot; fill=&quot;#d4af3788&quot;/&gt;`;
+  p+=`&lt;rect x=&quot;${x}&quot; y=&quot;${H-56}&quot; width=&quot;9&quot; height=&quot;14&quot; rx=&quot;1.5&quot; fill=&quot;#d4af3788&quot;/&gt;`;
+ });
+ $(&#x27;PCB_ART&#x27;).innerHTML=p;
+}
+function ledSym(n,rx,cy,d){const c=LED[n.led],st=LST[n.id]||{},bu=st.k==&#x27;burnt&#x27;,on=!bu&amp;&amp;d.I&gt;1e-4,g=Math.min(1,Math.pow(Math.max(d.I,0)/c.If,.8)),fo=(.3+.7*g).toFixed(2);
+ if(on)G.c.push(`&lt;circle cx=&quot;${rx+48}&quot; cy=&quot;${cy}&quot; r=&quot;${30+12*g}&quot; fill=&quot;${c.c}&quot; opacity=&quot;${(.1+.3*g).toFixed(2)}&quot;/&gt;&lt;circle cx=&quot;${rx+48}&quot; cy=&quot;${cy}&quot; r=&quot;${19+6*g}&quot; fill=&quot;${c.c}&quot; opacity=&quot;${(.2+.5*g).toFixed(2)}&quot;/&gt;`);
+ G.c.push(`&lt;path d=&quot;M${rx} ${cy}H${rx+30}M${rx+66} ${cy}H${rx+96}&quot; stroke=&quot;#fff&quot; stroke-width=&quot;3.4&quot; fill=&quot;none&quot;/&gt;`);
+ if(!S.color)G.c.push(`&lt;path d=&quot;M${rx+30} ${cy-17}V${cy+17}L${rx+66} ${cy}Z&quot; fill=&quot;${bu?&#x27;#1f2937&#x27;:on?c.c:&#x27;#0b1e3a&#x27;}&quot; fill-opacity=&quot;${on?fo:1}&quot; stroke=&quot;${bu?&#x27;#7f1d1d&#x27;:c.c}&quot; stroke-width=&quot;3&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;path d=&quot;M${rx+66} ${cy-18}V${cy+18}&quot; stroke=&quot;#fff&quot; stroke-width=&quot;4&quot;/&gt;`+(bu?`&lt;path d=&quot;M${rx+38} ${cy-9}l20 18m0-18l-20 18&quot; stroke=&quot;#ef4444&quot; stroke-width=&quot;3.5&quot; stroke-linecap=&quot;round&quot;/&gt;`:`&lt;path d=&quot;M${rx+48} ${cy-22}l9-9m-6 0h6v6M${rx+58} ${cy-18}l9-9m-6 0h6v6&quot; stroke=&quot;${c.c}&quot; stroke-width=&quot;2.4&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot;/&gt;`));
+ else G.c.push(`&lt;path d=&quot;M${rx+30} ${cy+16}V${cy-2}a18 18 0 0 1 36 0V${cy+16}Z&quot; fill=&quot;${bu?&#x27;#374151&#x27;:c.c}&quot; fill-opacity=&quot;${bu?1:on?fo:.3}&quot; stroke=&quot;${bu?&#x27;#7f1d1d&#x27;:&#x27;#e2e8f0&#x27;}&quot; stroke-width=&quot;2.5&quot;/&gt;&lt;path d=&quot;M${rx+26} ${cy+16}H${rx+70}&quot; stroke=&quot;#e2e8f0&quot; stroke-width=&quot;4&quot;/&gt;`+(bu?`&lt;path d=&quot;M${rx+38} ${cy-8}l20 18m0-18l-20 18&quot; stroke=&quot;#ef4444&quot; stroke-width=&quot;3.5&quot; stroke-linecap=&quot;round&quot;/&gt;`:&#x27;&#x27;))}
+function draw(n,x,y,o){
+ const mm=meas(n),cy=y+mm.ty;
+ if(isL(n)){
+  const d=o[n.id]||{V:0,I:0},r=R(n),bf=n.a&amp;&amp;n.ap==&#x27;b&#x27;,rx=x+27+(bf?74:0),cx=rx+48,e=x+mm.w;
+  wr([[x,cy],[rx,cy]],d.I);wr([[rx+96,cy],[e,cy]],d.I);
+  if(n.led)ledSym(n,rx,cy,d);else if(!S.color)G.c.push(`&lt;path d=&quot;M${rx} ${cy}h10l8-13 12 26 12-26 12 26 12-26 12 26 8-13h10&quot; fill=&quot;none&quot; stroke=&quot;#fff&quot; stroke-width=&quot;3.4&quot; stroke-linejoin=&quot;round&quot;/&gt;`);
+  else{const b=bands(r);G.c.push(`&lt;rect x=&quot;${rx}&quot; y=&quot;${cy-15}&quot; width=&quot;96&quot; height=&quot;30&quot; rx=&quot;12&quot; fill=&quot;#d6b88c&quot; stroke=&quot;#5c4033&quot; stroke-width=&quot;2.5&quot;/&gt;`+[16,34,52].map((o2,i)=&gt;`&lt;rect x=&quot;${rx+o2}&quot; y=&quot;${cy-14}&quot; width=&quot;10&quot; height=&quot;28&quot; fill=&quot;${b[i]}&quot; stroke=&quot;#00000066&quot; stroke-width=&quot;0.8&quot;/&gt;`).join(&#x27;&#x27;)+`&lt;rect x=&quot;${rx+78}&quot; y=&quot;${cy-14}&quot; width=&quot;8&quot; height=&quot;28&quot; fill=&quot;${b[3]}&quot; stroke=&quot;#00000066&quot; stroke-width=&quot;0.8&quot;/&gt;`);if(!n.vm)G.c.push(`&lt;text x=&quot;${cx}&quot; y=&quot;${cy+31}&quot; text-anchor=&quot;middle&quot; font-size=&quot;8.5&quot; font-weight=&quot;700&quot; fill=&quot;#cfe8ff&quot;&gt;${bnames(r)}&lt;/text&gt;`)}
+  const sp=n.led&amp;&amp;LST[n.id];if(sp&amp;&amp;sp.p){const pw2=sp.p.length*6+12,bg={burnt:&#x27;#7f1d1d&#x27;,hiR:&#x27;#1e3a8a&#x27;,loR:&#x27;#9a3412&#x27;,ok:&#x27;#14532d&#x27;,nov:&#x27;#713f12&#x27;,off:&#x27;#334155&#x27;}[sp.k],bd={burnt:&#x27;#f87171&#x27;,hiR:&#x27;#60a5fa&#x27;,loR:&#x27;#fb923c&#x27;,ok:&#x27;#4ade80&#x27;,nov:&#x27;#facc15&#x27;,off:&#x27;#94a3b8&#x27;}[sp.k];G.c.push(`&lt;g ${sp.k==&#x27;burnt&#x27;?&#x27;class=&quot;pw&quot;&#x27;:&#x27;&#x27;}&gt;&lt;rect x=&quot;${cx-pw2/2}&quot; y=&quot;${cy+22}&quot; width=&quot;${pw2}&quot; height=&quot;16&quot; rx=&quot;8&quot; fill=&quot;${bg}&quot; stroke=&quot;${bd}&quot;/&gt;&lt;text x=&quot;${cx}&quot; y=&quot;${cy+33.5}&quot; text-anchor=&quot;middle&quot; font-size=&quot;10&quot; font-weight=&quot;800&quot; fill=&quot;#fff&quot;&gt;${sp.p}&lt;/text&gt;&lt;/g&gt;`)}
+  G.c.push(`&lt;rect class=&quot;hit ${S.sel==n.id&amp;&amp;!RD?&#x27;sel&#x27;:&#x27;&#x27;}&quot; data-id=&quot;${n.id}&quot; x=&quot;${rx-5}&quot; y=&quot;${cy-23}&quot; width=&quot;106&quot; height=&quot;46&quot; rx=&quot;8&quot; fill=&quot;none&quot; pointer-events=&quot;all&quot;/&gt;`);
+  const Pw=d.V*d.I,ov=n.led?!!(LST[n.id]&amp;&amp;[&#x27;burnt&#x27;,&#x27;loR&#x27;].includes(LST[n.id].k)):Pw&gt;.25,lt=`${n.id}: ${n.led?&#x27;LED &#x27;+LED[n.led].n:fO(r)}${ov?&#x27; ⚠&#x27;:&#x27;&#x27;}`,lw=lt.length*8.4+8;
+  if(ov)G.c.push(`&lt;rect class=&quot;pw&quot; x=&quot;${rx-9}&quot; y=&quot;${cy-19}&quot; width=&quot;114&quot; height=&quot;38&quot; rx=&quot;12&quot; fill=&quot;#f9731633&quot; stroke=&quot;#f97316&quot; stroke-width=&quot;2.5&quot;/&gt;`);
+  G.lb.push({r:[cx-lw/2,cy-46,lw,20],s:`&lt;text x=&quot;${cx}&quot; y=&quot;${cy-30}&quot; text-anchor=&quot;middle&quot; font-size=&quot;14&quot; font-weight=&quot;800&quot; fill=&quot;${ov?&#x27;#fdba74&#x27;:n.led?LED[n.led].c:n.eq?&#x27;#67e8f9&#x27;:&#x27;#fde68a&#x27;}&quot; ${n.eq?&#x27;class=&quot;pop&quot;&#x27;:&#x27;&#x27;}&gt;${lt}&lt;/text&gt;`});
+  if(n.a){const ax=bf?x+37:e-37;G.c.push(`&lt;circle cx=&quot;${ax}&quot; cy=&quot;${cy}&quot; r=&quot;15&quot; fill=&quot;#fff&quot; stroke=&quot;#0f172a&quot; stroke-width=&quot;3&quot;/&gt;&lt;text x=&quot;${ax}&quot; y=&quot;${cy+5}&quot; text-anchor=&quot;middle&quot; font-size=&quot;15&quot; font-weight=&quot;900&quot; fill=&quot;#dc2626&quot;&gt;A&lt;/text&gt;&lt;rect x=&quot;${ax-32}&quot; y=&quot;${cy+20}&quot; width=&quot;64&quot; height=&quot;18&quot; rx=&quot;4&quot; fill=&quot;#042f2e&quot; stroke=&quot;#14b8a6&quot;/&gt;&lt;text x=&quot;${ax}&quot; y=&quot;${cy+33}&quot; text-anchor=&quot;middle&quot; font-size=&quot;11&quot; font-weight=&quot;800&quot; fill=&quot;#5eead4&quot;&gt;${fI(d.I)}&lt;/text&gt;`);G.mr.push([ax-17,cy-17,34,34],[ax-32,cy+20,64,18])}
+  if(n.vm){const my=cy+64;G.c.push(`&lt;g fill=&quot;none&quot; stroke=&quot;#38bdf8&quot; stroke-width=&quot;2.4&quot;&gt;&lt;path d=&quot;M${rx} ${cy}V${my}H${cx-15}M${rx+96} ${cy}V${my}H${cx+15}&quot;/&gt;&lt;/g&gt;&lt;circle cx=&quot;${rx}&quot; cy=&quot;${cy}&quot; r=&quot;4&quot; fill=&quot;#38bdf8&quot;/&gt;&lt;circle cx=&quot;${rx+96}&quot; cy=&quot;${cy}&quot; r=&quot;4&quot; fill=&quot;#38bdf8&quot;/&gt;&lt;circle cx=&quot;${cx}&quot; cy=&quot;${my}&quot; r=&quot;15&quot; fill=&quot;#fff&quot; stroke=&quot;#0284c7&quot; stroke-width=&quot;3&quot;/&gt;&lt;text x=&quot;${cx}&quot; y=&quot;${my+5}&quot; text-anchor=&quot;middle&quot; font-size=&quot;15&quot; font-weight=&quot;900&quot; fill=&quot;#0055ff&quot;&gt;V&lt;/text&gt;&lt;rect x=&quot;${cx-32}&quot; y=&quot;${my+19}&quot; width=&quot;64&quot; height=&quot;18&quot; rx=&quot;4&quot; fill=&quot;#0c4a6e&quot; stroke=&quot;#38bdf8&quot;/&gt;&lt;text x=&quot;${cx}&quot; y=&quot;${my+32}&quot; text-anchor=&quot;middle&quot; font-size=&quot;11&quot; font-weight=&quot;800&quot; fill=&quot;#e0f2fe&quot;&gt;${fV(d.V)}&lt;/text&gt;`);G.mr.push([cx-17,my-17,34,34],[cx-32,my+19,64,18],[rx-2,cy,4,my-cy],[rx+94,cy,4,my-cy])}
+ }else if(n.t==&#x27;s&#x27;){
+  let px=x;n.c.forEach((k,i)=&gt;{const a=mm.m[i];if(i)wr([[px-16,cy],[px,cy]],cI(n.c[i-1],o));draw(k,px,cy-a.ty,o);px+=a.w+16})
+ }else{
+  const bl=x+20,br=x+mm.w-20,iw=mm.w-40,T2=[];let yy=y;
+  n.c.forEach((k,i)=&gt;{const a=mm.m[i],ky=yy+a.ty,kx=bl+(iw-a.w)/2,I=cI(k,o);wr([[bl,ky],[kx,ky]],I);wr([[kx+a.w,ky],[br,ky]],I);draw(k,kx,yy,o);T2.push({y:ky,I});yy+=a.h+10});
+  const It=T2.reduce((s,a)=&gt;s+a.I,0);wr([[x,cy],[bl,cy]],It);wr([[br,cy],[x+mm.w,cy]],It);bus(bl,cy,T2,1);bus(br,cy,T2,0);
+  T2.forEach(a=&gt;{dot(bl,a.y);dot(br,a.y)});dot(bl,cy);dot(br,cy);
+  G.c.push(`&lt;text x=&quot;${bl}&quot; y=&quot;${y-4}&quot; font-size=&quot;11&quot; font-weight=&quot;700&quot; fill=&quot;#93c5fd&quot;&gt;nodo a&lt;/text&gt;`);
+  G.c.push(`&lt;text x=&quot;${br}&quot; y=&quot;${y-4}&quot; text-anchor=&quot;end&quot; font-size=&quot;11&quot; font-weight=&quot;700&quot; fill=&quot;#93c5fd&quot;&gt;nodo b&lt;/text&gt;`);
+ }
+ if(n.hl)G.c.push(`&lt;rect class=&quot;fi&quot; x=&quot;${x-6}&quot; y=&quot;${y-8}&quot; width=&quot;${mm.w+12}&quot; height=&quot;${mm.h+14}&quot; rx=&quot;12&quot; fill=&quot;#facc1522&quot; stroke=&quot;#facc15&quot; stroke-width=&quot;3&quot; stroke-dasharray=&quot;9 6&quot;/&gt;`)}
+const T=(x,y,s,o={})=&gt;`&lt;text x=&quot;${x}&quot; y=&quot;${y}&quot; font-size=&quot;${o.f||17}&quot; font-weight=&quot;${o.b?800:600}&quot; fill=&quot;${o.c||&#x27;#e0f2fe&#x27;}&quot; text-anchor=&quot;${o.a||&#x27;start&#x27;}&quot;&gt;${s}&lt;/text&gt;`;
+const BT=(x,y,g,fn,dis)=&gt;`&lt;g class=&quot;btn&quot; onclick=&quot;${fn}&quot; opacity=&quot;${dis?.3:1}&quot; ${dis?&#x27;pointer-events=&quot;none&quot;&#x27;:&#x27;&#x27;}&gt;&lt;circle cx=&quot;${x}&quot; cy=&quot;${y}&quot; r=&quot;16&quot; fill=&quot;#0f3b7a&quot; stroke=&quot;#7dd3fc&quot; stroke-width=&quot;2&quot;/&gt;&lt;text x=&quot;${x}&quot; y=&quot;${y+6}&quot; text-anchor=&quot;middle&quot; font-size=&quot;16&quot; font-weight=&quot;800&quot; fill=&quot;#fff&quot;&gt;${g}&lt;/text&gt;&lt;/g&gt;`;
+const sup=n=&gt;String(n).replace(/[-0-9]/g,c=&gt;&#x27;⁻⁰¹²³⁴⁵⁶⁷⁸⁹&#x27;[&#x27;-0123456789&#x27;.indexOf(c)]);
+function ccInfo(l){const r=R(l),c=bcode(r),sw=(col,t)=&gt;`&lt;span style=&quot;display:inline-block;width:11px;height:11px;border-radius:50%;background:${col};border:1px solid #444;vertical-align:middle&quot;&gt;&lt;/span&gt; ${t}`;
+ const mc=CC[c.e],mn=CN[c.e],ap=+r.toPrecision(2)!=r;
+ return `&lt;b&gt;🎨 ${l.id} = ${fO(r)}&lt;/b&gt;${ap?&#x27; (≈)&#x27;:&#x27;&#x27;}&lt;br&gt;${sw(CC[c.d1],CN[c.d1]+&#x27; (&#x27;+c.d1+&#x27;)&#x27;)} · ${sw(CC[c.d2],CN[c.d2]+&#x27; (&#x27;+c.d2+&#x27;)&#x27;)} · ${sw(mc,mn+&#x27; (×10&#x27;+sup(c.e)+&#x27;)&#x27;)} · ${sw(GOLD,&#x27;dorado (±5 %)&#x27;)}&lt;br&gt;&lt;span style=&quot;color:#475569&quot;&gt;${c.d1}${c.d2} × 10${sup(c.e)} = ${fO(c.d1*10+c.d2&gt;0?(c.d1*10+c.d2)*10**c.e:0)}&lt;/span&gt;`}
+function buildReqSteps(root){
+ const st=[{tree:clone(root),desc:&#x27;Circuito original listo para reducir (nodos a y b).&#x27;}];let cur=clone(root),k=1;
+ while(!isL(cur)){
+  let done=0;
+  const red=n=&gt;{
+   if(done||isL(n))return n;
+   if(n.c.every(isL)){
+    const v=R(n),name=`Req${k++}`;
+    const desc=n.t==&#x27;s&#x27;?`Serie: ${n.c.map(c=&gt;c.id+&#x27;(&#x27;+fO(R(c))+&#x27;)&#x27;).join(&#x27; + &#x27;)} = ${name} = ${fO(v)}`:`Paralelo (nodo a - nodo b): (${n.c.map(c=&gt;c.id).join(&#x27; ∥ &#x27;)}) ⇒ 1/${name} = ${n.c.map(c=&gt;&#x27;1/&#x27;+fO(R(c))).join(&#x27; + &#x27;)} ⇒ ${name} = ${fO(v)}`;
+    done=1;st.push({tree:null,desc,hl:clone(n),repName:name,repVal:v});
+    const nv=norm(v);return{t:&#x27;r&#x27;,id:name,v:nv.v,m:nv.m,eq:1}}
+   return{...n,c:n.c.map(red)}};
+  cur=red(cur);st[st.length-1].tree=clone(cur)}
+ return st}
+function showDuaZoom(id,ev){
+ const l=find(S.net,id);if(!l)return;
+ const d=LAST_O[id]||{V:0,I:0},r=R(l),dz=$(&#x27;dua-zoom&#x27;);
+ if(l.led){
+  const c=LED[l.led],st=LST[id]||{};
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;${id} · LED ${c.n}&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;Vf = ${c.vf} V · V = ${fV(d.V)} · I = ${fI(d.I)}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;${st.msg?st.msg[0]:&#x27;Estado activo&#x27;}&lt;/div&gt;`;
+ }else{
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;${id} · ${fO(r)}&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;V = ${fV(d.V)} · I = ${fI(d.I)} · P = ${fP(d.V*d.I)}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;Bandas: ${bnames(r)}&lt;/div&gt;`;
+ }
+ dz.style.display=&#x27;block&#x27;;
+ const pad=18,rect=dz.getBoundingClientRect();
+ let left=ev.clientX+pad,top=ev.clientY+pad;
+ if(left+rect.width&gt;window.innerWidth-8)left=Math.max(8,ev.clientX-rect.width-pad);
+ if(top+rect.height&gt;window.innerHeight-8)top=Math.max(8,ev.clientY-rect.height-pad);
+ dz.style.left=left+&#x27;px&#x27;;dz.style.top=top+&#x27;px&#x27;;
+}
+function showDuaPanel(kind,ev){
+ const net=RD?RD.st[RD.i].tree:S.net,hasL=leaves(net).some(l=&gt;l.led),qs=hasL?sol(net):null,req=hasL?(qs.I&gt;1e-12?S.V/qs.I:Infinity):R(net),Ip=hasL?qs.I:(S.sw?S.V/req:0),Pt=S.V*Ip;
+ const dz=$(&#x27;dua-zoom&#x27;);
+ if(kind==&#x27;bat&#x27;){
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;🔋 Batería / Fuente DC&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;V = ${S.V} V · I = ${fI(Ip)} · P = ${fP(Pt)}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;Req = ${fO(req)} · Estado: ${S.sw?&#x27;Cerrado&#x27;:&#x27;Abierto&#x27;}&lt;/div&gt;`;
+ }else if(kind==&#x27;c&#x27;){
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;📊 Cálculos detallados (nodo a - nodo b)&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;Vb = ${S.V} V · Req = ${fO(req)}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;It = ${fI(Ip)} · Pt = ${fP(Pt)}&lt;/div&gt;`;
+ }else if(kind==&#x27;l&#x27;){
+  const nled=leaves(net).filter(x=&gt;x.led).length;
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;💡 Análisis de LED y batería&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;LEDs: ${nled} · It = ${fI(Ip)}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;Potencia: ${fP(Pt)} · Vb = ${S.V} V&lt;/div&gt;`;
+ }else if(kind==&#x27;r&#x27;&amp;&amp;RD){
+  const st=RD.st[RD.i];
+  dz.innerHTML=`&lt;div class=&quot;dz-title&quot;&gt;⏦ Paso ${RD.i+1} de ${RD.st.length}&lt;/div&gt;&lt;div class=&quot;dz-row&quot;&gt;${st.desc}&lt;/div&gt;&lt;div class=&quot;dz-sub&quot;&gt;Req = ${fO(R(st.tree))}&lt;/div&gt;`;
+ }
+ dz.style.display=&#x27;block&#x27;;
+ const pad=18,rect=dz.getBoundingClientRect();
+ let left=ev.clientX+pad,top=ev.clientY+pad;
+ if(left+rect.width&gt;window.innerWidth-8)left=Math.max(8,ev.clientX-rect.width-pad);
+ if(top+rect.height&gt;window.innerHeight-8)top=Math.max(8,ev.clientY-rect.height-pad);
+ dz.style.left=left+&#x27;px&#x27;;dz.style.top=top+&#x27;px&#x27;;
+}
+function hideDuaZoom(){$(&#x27;dua-zoom&#x27;).style.display=&#x27;none&#x27;;}
+function syncInputsToSel(){
+ const l=find(S.net,S.sel);if(!l||l.led)return;
+ syncingRV=true;$(&#x27;rv&#x27;).value=l.v;$(&#x27;rm&#x27;).value=String(l.m);syncingRV=false;
+}
+function render(){
+ drawPcbArt();
+ const net=RD?RD.st[RD.i].tree:S.net,o={},hasL=leaves(net).some(l=&gt;l.led),qs=hasL?sol(net):null,req=hasL?(qs.I&gt;1e-12?S.V/qs.I:Infinity):R(net),Ip=hasL?qs.I:(S.sw?S.V/req:0),mode=RD?&#x27;r&#x27;:S.panel;
+ if(hasL)Object.assign(o,qs.o);else solve(net,S.sw?S.V:0,Ip,o);
+ LAST_O=o;
+ LST=hasL?ledInfo(net,o,qs):{};
+ const cc=$(&#x27;cc&#x27;);if(S.color){const l=find(S.net,S.sel);cc.style.display=&#x27;block&#x27;;cc.innerHTML=l&amp;&amp;!l.led?ccInfo(l):&#x27;Selecciona una resistencia para ver su código de colores.&#x27;}else cc.style.display=&#x27;none&#x27;;
+ G={w:[],f:[],c:[],lb:[],mr:[]};
+ const m=meas(net),Ty=m.ty+14,yB=Math.max(14+m.h+30,Ty+170),yC=(Ty+yB)/2,nx=190,ex=nx+m.w,rx=ex+36;
+ wr([[0,yC-26],[0,Ty],[40,Ty]],Ip);wr([[140,Ty],[nx,Ty]],Ip);draw(net,nx,14,o);
+ G.lb.forEach(l=&gt;{const[a,b,c,e2]=l.r;if(!G.mr.some(q=&gt;a&lt;q[0]+q[2]&amp;&amp;a+c&gt;q[0]&amp;&amp;b&lt;q[1]+q[3]&amp;&amp;b+e2&gt;q[1]))G.c.push(l.s)});
+ wr([[ex,Ty],[rx,Ty],[rx,yB],[0,yB],[0,yC+26]],Ip);
+ let bt=S.color?`&lt;rect x=&quot;-36&quot; y=&quot;${yC-26}&quot; width=&quot;72&quot; height=&quot;52&quot; rx=&quot;7&quot; fill=&quot;#1e293b&quot; stroke=&quot;#facc15&quot; stroke-width=&quot;3&quot;/&gt;&lt;rect x=&quot;-30&quot; y=&quot;${yC-20}&quot; width=&quot;28&quot; height=&quot;40&quot; rx=&quot;3&quot; fill=&quot;#f59e0b&quot;/&gt;&lt;rect x=&quot;2&quot; y=&quot;${yC-20}&quot; width=&quot;28&quot; height=&quot;40&quot; rx=&quot;3&quot; fill=&quot;#eab308&quot;/&gt;`
+ :`&lt;g stroke=&quot;#fff&quot; fill=&quot;none&quot;&gt;&lt;path d=&quot;M-30 ${yC-26}H30&quot; stroke-width=&quot;4.5&quot;/&gt;&lt;path d=&quot;M-16 ${yC-9}H16&quot; stroke-width=&quot;7&quot;/&gt;&lt;path d=&quot;M-30 ${yC+9}H30&quot; stroke-width=&quot;4.5&quot;/&gt;&lt;path d=&quot;M-16 ${yC+26}H16&quot; stroke-width=&quot;7&quot;/&gt;&lt;path d=&quot;M0 ${yC-9}V${yC+9}&quot; stroke-width=&quot;1.6&quot; stroke-dasharray=&quot;3 3&quot;/&gt;&lt;/g&gt;`;
+ bt+=`&lt;text x=&quot;-26&quot; y=&quot;${yC-32}&quot; fill=&quot;#f87171&quot; font-size=&quot;22&quot; font-weight=&quot;900&quot; text-anchor=&quot;end&quot;&gt;+&lt;/text&gt;&lt;text x=&quot;-26&quot; y=&quot;${yC+38}&quot; fill=&quot;#38bdf8&quot; font-size=&quot;22&quot; font-weight=&quot;900&quot; text-anchor=&quot;end&quot;&gt;−&lt;/text&gt;&lt;text x=&quot;${S.color?46:38}&quot; y=&quot;${yC+7}&quot; fill=&quot;#fff&quot; font-size=&quot;22&quot; font-weight=&quot;900&quot;&gt;${S.V} V&lt;/text&gt;`;
+ bt+=`&lt;rect class=&quot;dua-hit&quot; data-panel=&quot;bat&quot; x=&quot;-56&quot; y=&quot;${yC-46}&quot; width=&quot;155&quot; height=&quot;92&quot; rx=&quot;12&quot; fill=&quot;transparent&quot; style=&quot;cursor:zoom-in&quot;/&gt;`;
+ const ab=!S.sw,lv=ab?`M40 ${Ty}L128 ${Ty-36}`:`M40 ${Ty}H140`;
+ bt+=`&lt;g style=&quot;cursor:pointer&quot; onclick=&quot;tgl()&quot;&gt;&lt;rect x=&quot;22&quot; y=&quot;${Ty-60}&quot; width=&quot;136&quot; height=&quot;104&quot; rx=&quot;10&quot; fill=&quot;#0f172a66&quot; stroke=&quot;${ab?&#x27;#f87171&#x27;:&#x27;#4ade80&#x27;}&quot; stroke-width=&quot;2.5&quot;/&gt;&lt;path d=&quot;${lv}&quot; stroke=&quot;#f8fafc&quot; stroke-width=&quot;6&quot; stroke-linecap=&quot;round&quot;/&gt;&lt;circle cx=&quot;40&quot; cy=&quot;${Ty}&quot; r=&quot;7&quot; fill=&quot;#fbbf24&quot; stroke=&quot;#78350f&quot; stroke-width=&quot;2.5&quot;/&gt;&lt;circle cx=&quot;140&quot; cy=&quot;${Ty}&quot; r=&quot;7&quot; fill=&quot;#fbbf24&quot; stroke=&quot;#78350f&quot; stroke-width=&quot;2.5&quot;/&gt;&lt;text x=&quot;90&quot; y=&quot;${Ty-44}&quot; text-anchor=&quot;middle&quot; fill=&quot;#fde68a&quot; font-size=&quot;12&quot; font-weight=&quot;800&quot;&gt;Interruptor&lt;/text&gt;&lt;text x=&quot;90&quot; y=&quot;${Ty+30}&quot; text-anchor=&quot;middle&quot; fill=&quot;${ab?&#x27;#fca5a5&#x27;:&#x27;#86efac&#x27;}&quot; font-size=&quot;13&quot; font-weight=&quot;900&quot;&gt;${ab?&#x27;ABIERTO&#x27;:&#x27;CERRADO&#x27;}&lt;/text&gt;&lt;/g&gt;`;
+ const x0=.04*W,aw=.92*W,y0=.11*H,ah=.79*H,tw=rx+70,th=yB+14,s=Math.min(aw/tw,ah/th,2.1);
+ let h=`&lt;g transform=&quot;translate(${x0+(aw-tw*s)/2+55*s} ${y0+(ah-th*s)/2}) scale(${s})&quot;&gt;&lt;g stroke=&quot;#fff&quot; stroke-width=&quot;4&quot; fill=&quot;none&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;${G.w.join(&#x27;&#x27;)}&lt;/g&gt;&lt;g stroke=&quot;#facc15&quot; stroke-width=&quot;5.5&quot; fill=&quot;none&quot; opacity=&quot;.95&quot;&gt;${G.f.join(&#x27;&#x27;)}&lt;/g&gt;${bt}${G.c.join(&#x27;&#x27;)}&lt;/g&gt;`;
+ const ar=(x,d,fn,dis)=&gt;`&lt;g class=&quot;btn&quot; onclick=&quot;${fn}&quot; opacity=&quot;${dis?.3:.95}&quot; ${dis?&#x27;pointer-events=&quot;none&quot;&#x27;:&#x27;&#x27;} transform=&quot;translate(${x} ${.042*H})&quot;&gt;&lt;path d=&quot;${d}&quot; fill=&quot;#0f3b7a66&quot; stroke=&quot;#fff&quot; stroke-width=&quot;3&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/g&gt;`;
+ h+=ar(W/2-160,&#x27;M26 2L2 18l24 16v-9h24V11H26z&#x27;,&#x27;und()&#x27;,hi&lt;=0)+ar(W/2+108,&#x27;M26 2l24 16-24 16v-9H2V11h24z&#x27;,&#x27;redo()&#x27;,hi&gt;=hist.length-1);
+ h+=`&lt;g class=&quot;btn&quot; onclick=&quot;simT()&quot;&gt;&lt;rect x=&quot;${W/2-96}&quot; y=&quot;${.042*H-2}&quot; width=&quot;192&quot; height=&quot;38&quot; rx=&quot;19&quot; fill=&quot;${S.sim?&#x27;#15803d&#x27;:&#x27;#dc2626&#x27;}&quot; stroke=&quot;#fff&quot; stroke-width=&quot;2.5&quot;/&gt;&lt;text x=&quot;${W/2}&quot; y=&quot;${.042*H+23}&quot; text-anchor=&quot;middle&quot; font-size=&quot;16&quot; font-weight=&quot;800&quot; fill=&quot;#fff&quot;&gt;${S.sim?&#x27;⏹ Detener simulación&#x27;:&#x27;▶ Inicio de simulación&#x27;}&lt;/text&gt;&lt;/g&gt;`;
+ const pa=$(&#x27;panel-abajo&#x27;);
+ if(!mode){pa.style.display=&#x27;none&#x27;;pa.innerHTML=&#x27;&#x27;;}
+ else{
+  pa.style.display=&#x27;block&#x27;;
+  if(mode==&#x27;c&#x27;){
+   const ls=leaves(net),nRes=ls.filter(l=&gt;!l.led).length,nLed=ls.filter(l=&gt;l.led).length,Pt=S.V*Ip;
+   let out=`&lt;h2&gt;&lt;span&gt;📊 Cálculos secuenciales y detallados del circuito&lt;/span&gt;&lt;span style=&quot;color:#fde68a;font-size:.9rem&quot;&gt;Vb = ${S.V} V · ${nRes} R · ${nLed} LED&lt;/span&gt;&lt;/h2&gt;`;
+   // Paso 1: Datos iniciales
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Paso 1 — Datos iniciales del circuito&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Fuente de alimentación (Vb) = ${S.V} V&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Estado del interruptor = ${S.sw?&#x27;CERRADO (flujo de corriente activo)&#x27;:&#x27;ABIERTO (I = 0 A)&#x27;}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Componentes conectados (${ls.length} total): ${ls.map(l=&gt;l.id+&#x27; = &#x27;+(l.led?&#x27;LED &#x27;+LED[l.led].n+&#x27; (Vf=&#x27;+LED[l.led].vf+&#x27; V, r_int=&#x27;+RLED+&#x27; Ω)&#x27;:fO(R(l)))).join(&#x27;, &#x27;)}&lt;/div&gt;&lt;/div&gt;`;
+   // Paso 2: Reducción secuencial a Req
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Paso 2 — Reducción secuencial a Resistencia Equivalente (Req)&lt;/div&gt;`;
+   if(!hasL){
+    const steps=buildReqSteps(net);
+    if(steps.length&lt;=1){
+     out+=`&lt;div class=&quot;calc-line&quot;&gt;Solo existe una resistencia en el circuito: Req = ${ls[0].id} = ${fO(req)}&lt;/div&gt;`;
+    }else{
+     steps.slice(1).forEach((st,idx)=&gt;{
+      out+=`&lt;div class=&quot;calc-line&quot;&gt;Subpaso 2.${idx+1}: ${st.desc}&lt;/div&gt;`;
+     });
+     out+=`&lt;div class=&quot;calc-line calc-ok&quot;&gt;⇒ Resistencia equivalente total: Req = ${fO(req)}&lt;/div&gt;`;
+    }
+   }else{
+    out+=`&lt;div class=&quot;calc-line&quot;&gt;Circuito con diodos LED (modelo equivalente lineal: Vf + r_int=${RLED} Ω por LED encendido).&lt;/div&gt;`;
+    out+=`&lt;div class=&quot;calc-line calc-ok&quot;&gt;⇒ Resistencia aparente total (Vb / It): Req_aparente = ${fO(req)}&lt;/div&gt;`;
+   }
+   out+=`&lt;/div&gt;`;
+   // Paso 3: Corriente total (Ley de Ohm)
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Paso 3 — Corriente total (Ley de Ohm)&lt;/div&gt;`;
+   if(!S.sw){
+    out+=`&lt;div class=&quot;calc-line calc-warn&quot;&gt;Interruptor abierto ⇒ It = 0.00 A&lt;/div&gt;`;
+   }else{
+    out+=`&lt;div class=&quot;calc-line&quot;&gt;It = Vb / Req = ${S.V} V / ${fO(req)} = ${fI(Ip)}&lt;/div&gt;`;
+   }
+   out+=`&lt;/div&gt;`;
+   // Paso 4: Cálculo individual en orden secuencial
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Paso 4 — Voltaje, corriente y potencia en cada componente (en orden)&lt;/div&gt;`;
+   ls.forEach((l,idx)=&gt;{
+    const d=o[l.id]||{V:0,I:0},r=R(l),pw=d.V*d.I;
+    if(l.led){
+     const c=LED[l.led],st=LST[l.id]||{};
+     out+=`&lt;div class=&quot;calc-line&quot;&gt;${idx+1}. ${l.id} (LED ${c.n}, Vf=${c.vf} V):  V_${l.id} = ${fV(d.V)}  |  I_${l.id} = ${fI(d.I)}  |  P_${l.id} = V × I = ${fP(pw)}  [${st.lv||&#x27;&#x27;}]&lt;/div&gt;`;
+    }else{
+     out+=`&lt;div class=&quot;calc-line&quot;&gt;${idx+1}. ${l.id} (${fO(r)}):  V_${l.id} = ${fV(d.V)}  |  I_${l.id} = ${fV(d.V)} / ${fO(r)} = ${fI(d.I)}  |  P_${l.id} = ${fV(d.V)} × ${fI(d.I)} = ${fP(pw)}&lt;/div&gt;`;
+    }
+   });
+   out+=`&lt;/div&gt;`;
+   // Paso 5: Verificación de Potencia y Leyes de Kirchhoff
+   const sumP=ls.reduce((s,l)=&gt;{const d=o[l.id]||{V:0,I:0};return s+d.V*d.I;},0);
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Paso 5 — Balance de potencia y verificación de Kirchhoff (KCL / KVL)&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Potencia entregada por la fuente: Pt = Vb × It = ${S.V} V × ${fI(Ip)} = ${fP(Pt)}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Suma de potencias disipadas (ΣP_i): ${ls.map(l=&gt;{const d=o[l.id]||{V:0,I:0};return fP(d.V*d.I);}).join(&#x27; + &#x27;)} = ${fP(sumP)}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line calc-ok&quot;&gt;KCL (conservación de la carga en nodo a): ΣI_entran = ΣI_salen = ${fI(Ip)}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line calc-ok&quot;&gt;KVL (conservación de la energía, nodo a → nodo b): la suma de caídas de potencial en cada malla cerrada iguala Vb = ${S.sw?S.V:0} V.&lt;/div&gt;`;
+   out+=`&lt;/div&gt;`;
+   pa.innerHTML=out;
+  }else if(mode==&#x27;l&#x27;){
+   const ls=leaves(net).filter(l=&gt;l.led),Pt=S.V*Ip;
+   let out=`&lt;h2&gt;&lt;span&gt;💡 Análisis de LED y energía de la batería&lt;/span&gt;&lt;span style=&quot;color:#fde68a;font-size:.9rem&quot;&gt;LEDs: ${ls.length} / 12&lt;/span&gt;&lt;/h2&gt;`;
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Resumen de la batería&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Vb = ${S.V} V  |  Corriente total (It) = ${fI(Ip)}  |  Potencia entregada (Pt) = ${fP(Pt)}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot;&gt;Autonomía estimada (batería de 500 mAh): ${Ip&gt;1e-5?sg(.5/Ip,3)+&#x27; h&#x27;:&#x27;∞&#x27;}&lt;/div&gt;&lt;/div&gt;`;
+   if(!ls.length){
+    out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;calc-line&quot;&gt;Agrega un LED en serie o en paralelo para ver su análisis eléctrico detallado.&lt;/div&gt;&lt;/div&gt;`;
+   }else{
+    out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Detalle por cada LED (${ls.length} en el circuito)&lt;/div&gt;`;
+    ls.forEach((l,i)=&gt;{
+     const st=LST[l.id],d=o[l.id]||{V:0,I:0};
+     out+=`&lt;div class=&quot;calc-line&quot; style=&quot;color:${st.col};margin-top:6px&quot;&gt;${i+1}. ${l.id} (LED ${LED[l.led].n}, Vf=${LED[l.led].vf} V): ${st.lv.toUpperCase()} — ${st.msg[0]} (V=${fV(d.V)}, I=${fI(d.I)})&lt;/div&gt;`;
+     if(st.msg[1])out+=`&lt;div class=&quot;calc-line&quot; style=&quot;padding-left:18px;color:#cbd5e1&quot;&gt;↳ ${st.msg[1]}&lt;/div&gt;`;
+    });
+    out+=`&lt;/div&gt;`;
+   }
+   pa.innerHTML=out;
+  }else if(mode==&#x27;r&#x27;&amp;&amp;RD){
+   const st=RD.st[RD.i];
+   let out=`&lt;h2&gt;&lt;span&gt;⏦ Reducción a Req — Paso ${RD.i+1} de ${RD.st.length}&lt;/span&gt;&lt;span style=&quot;color:#fde68a;font-size:.9rem&quot;&gt;Req actual = ${fO(R(st.tree))}&lt;/span&gt;&lt;/h2&gt;`;
+   out+=`&lt;div class=&quot;step-box&quot;&gt;&lt;div class=&quot;step-title&quot;&gt;Operación en este paso&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line&quot; style=&quot;font-size:.98rem;color:#fff&quot;&gt;${st.desc}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;calc-line calc-ok&quot; style=&quot;margin-top:6px&quot;&gt;Resistencia equivalente actual: ${fO(R(st.tree))}  ·  Corriente total: ${fI(S.sw?S.V/R(st.tree):0)}&lt;/div&gt;`;
+   out+=`&lt;div class=&quot;req-btns&quot;&gt;&lt;button class=&quot;pbtn&quot; onclick=&quot;reqStep(-1)&quot; ${RD.i&lt;=0?&#x27;disabled&#x27;:&#x27;&#x27;}&gt;◀ Paso anterior&lt;/button&gt;&lt;button class=&quot;pbtn&quot; onclick=&quot;reqStep(1)&quot; ${RD.i&gt;=RD.st.length-1?&#x27;disabled&#x27;:&#x27;&#x27;}&gt;Siguiente paso ▶&lt;/button&gt;&lt;button class=&quot;pbtn&quot; onclick=&quot;exitReq()&quot; style=&quot;background:#334155;border-color:#94a3b8&quot;&gt;Salir de modo Req&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;`;
+   pa.innerHTML=out;
+  }
+ }
+ $(&#x27;L&#x27;).innerHTML=h;
+ $(&#x27;L&#x27;).querySelectorAll(&#x27;.hit&#x27;).forEach(el=&gt;{
+  const id=el.dataset.id;
+  el.onclick=()=&gt;{S.sel=id;syncInputsToSel();render()};
+  el.onmouseenter=ev=&gt;showDuaZoom(id,ev);
+  el.onmousemove=ev=&gt;showDuaZoom(id,ev);
+  el.onmouseleave=hideDuaZoom;
+ });
+ $(&#x27;L&#x27;).querySelectorAll(&#x27;.dua-hit&#x27;).forEach(el=&gt;{
+  const p=el.dataset.panel;
+  el.onmouseenter=ev=&gt;showDuaPanel(p,ev);
+  el.onmousemove=ev=&gt;showDuaPanel(p,ev);
+  el.onmouseleave=hideDuaZoom;
+ });
+}
+function pushH(){hist=hist.slice(0,hi+1);hist.push(clone(S.net));hi=hist.length-1}
+function und(){if(hi&gt;0){hi--;S.net=clone(hist[hi]);if(!find(S.net,S.sel))S.sel=leaves(S.net)[0].id;syncInputsToSel();render()}}
+function redo(){if(hi&lt;hist.length-1){hi++;S.net=clone(hist[hi]);if(!find(S.net,S.sel))S.sel=leaves(S.net)[0].id;syncInputsToSel();render()}}
+function tgl(){S.sw=!S.sw;render()}
+function simT(){S.sim=!S.sim;render()}
+function reqStep(d){if(RD){RD.i=Math.max(0,Math.min(RD.st.length-1,RD.i+d));render()}}
+function exitReq(){RD=null;render()}
+function getRV(){const v=parseFloat($(&#x27;rv&#x27;).value)||5,m=parseFloat($(&#x27;rm&#x27;).value)||1;return{v:Math.max(1,v),m}}
+function applySelRValue(){
+ if(RD||syncingRV)return;
+ const l=find(S.net,S.sel);if(!l||l.led)return;
+ const rv=getRV();
+ S.net=rep(S.net,S.sel,n=&gt;({...n,v:rv.v,m:rv.m}));
+ pushH();render();
+}
+$(&#x27;rv&#x27;).oninput=applySelRValue;
+$(&#x27;rm&#x27;).onchange=applySelRValue;
+function addNode(kind,isLed){
+ if(RD)return;
+ const allL=leaves(S.net),nRes=allL.filter(x=&gt;!x.led).length,nLed=allL.filter(x=&gt;x.led).length;
+ if(isLed&amp;&amp;nLed&gt;=12)return notify(&#x27;Máximo 12 LEDs permitidos en la PCB.&#x27;);
+ if(!isLed&amp;&amp;nRes&gt;=12)return notify(&#x27;Máximo 12 resistencias permitidas en la PCB.&#x27;);
+ if(isLed&amp;&amp;kind==&#x27;p&#x27;&amp;&amp;nRes&gt;=12)return notify(&#x27;No se puede agregar la resistencia limitadora del LED: máximo 12 resistencias permitidas.&#x27;);
+ const id=(isLed?&#x27;D&#x27;:&#x27;R&#x27;)+S.n++;
+ let node;
+ if(isLed){
+  const col=$(&#x27;lc&#x27;).value;
+  if(kind==&#x27;p&#x27;){
+   const rval=e12(Math.max(1,(S.V-LED[col].vf)/LED[col].If)),nv=norm(rval),rid=&#x27;R&#x27;+S.n++;
+   node={t:&#x27;s&#x27;,c:[{t:&#x27;r&#x27;,id:rid,v:nv.v,m:nv.m,a:null,ap:&#x27;b&#x27;,vm:false},{t:&#x27;r&#x27;,id,led:col,v:RLED,m:1,a:null,ap:&#x27;b&#x27;,vm:false}]};
+  }else node={t:&#x27;r&#x27;,id,led:col,v:RLED,m:1,a:null,ap:&#x27;b&#x27;,vm:false};
+ }else{const rv=getRV();node={t:&#x27;r&#x27;,id,v:rv.v,m:rv.m,a:null,ap:&#x27;b&#x27;,vm:false}}
+ const next=flat(rep(S.net,S.sel,n=&gt;({t:kind,c:[n,node]})));
+ const err=ledRule(next);if(err)return notify(err);
+ S.net=next;S.sel=id;syncInputsToSel();pushH();render();
+}
+$(&#x27;bsr&#x27;).onclick=()=&gt;addNode(&#x27;s&#x27;,0);
+$(&#x27;bpa&#x27;).onclick=()=&gt;addNode(&#x27;p&#x27;,0);
+$(&#x27;bls&#x27;).onclick=()=&gt;addNode(&#x27;s&#x27;,1);
+$(&#x27;bld&#x27;).onclick=()=&gt;addNode(&#x27;p&#x27;,1);
+$(&#x27;bam&#x27;).onclick=()=&gt;{if(RD)return;S.net=rep(S.net,S.sel,n=&gt;({...n,a:!n.a,ap:$(&#x27;ap&#x27;).value}));pushH();render()};
+$(&#x27;ap&#x27;).onchange=()=&gt;{if(RD)return;S.net=rep(S.net,S.sel,n=&gt;({...n,ap:$(&#x27;ap&#x27;).value}));render()};
+$(&#x27;bvm&#x27;).onclick=()=&gt;{if(RD)return;S.net=rep(S.net,S.sel,n=&gt;({...n,vm:!n.vm}));pushH();render()};
+$(&#x27;bdel&#x27;).onclick=()=&gt;{if(RD)return;if(leaves(S.net).length&lt;=1)return notify(&#x27;Debe quedar al menos un componente.&#x27;);const next=del(S.net,S.sel);const err=ledRule(next);if(err)return notify(err);S.net=next;S.sel=leaves(S.net)[0].id;syncInputsToSel();pushH();render()};
+$(&#x27;bco&#x27;).onclick=()=&gt;{S.color=!S.color;$(&#x27;cl&#x27;).textContent=S.color?&#x27;Cambiar a símbolos esquemáticos&#x27;:&#x27;Cambiar a resistencias de colores&#x27;;render()};
+$(&#x27;bca&#x27;).onclick=()=&gt;{RD=null;S.panel=S.panel==&#x27;c&#x27;?null:&#x27;c&#x27;;render()};
+$(&#x27;bli&#x27;).onclick=()=&gt;{RD=null;S.panel=S.panel==&#x27;l&#x27;?null:&#x27;l&#x27;;render()};
+$(&#x27;bre&#x27;).onclick=()=&gt;{if(leaves(S.net).some(l=&gt;l.led))return notify(&#x27;El modo Req paso a paso aplica a circuitos puramente resistivos (sin LED).&#x27;);RD={st:buildReqSteps(S.net),i:0};S.panel=null;render()};
+$(&#x27;bs&#x27;).oninput=e=&gt;{S.V=+e.target.value;$(&#x27;bv&#x27;).textContent=S.V+&#x27; V&#x27;;render()};
+syncInputsToSel();pushH();render();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+      </section>
+    </main>
+
+  </div>
+
+  <!-- PIE DE PÁGINA -->
+  <footer class="bg-[#172a3a] text-blue-100 text-center py-4 px-4 mt-8 border-t-4 border-[#0055ff]">
+    <p class="text-xs sm:text-sm font-medium">
+      ⚡ App Electricidad DC | Versión 0.982.1 — Recurso educativo interactivo con simulaciones y protoboard integrado
+    </p>
+  </footer>
+
+  <!-- SCRIPTS DE LA APLICACIÓN PRINCIPAL -->
+  <script>
+    // Navegación entre vistas (Inicio, Serie, Paralelo, Mixto)
+    function mostrarVista(id) {
+      detenerPodcast();
+      document.querySelectorAll('.vista').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(id);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn bg-slate-700/80 hover:bg-[#0055ff] text-blue-100 hover:text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1';
+      });
+      const activeBtn = document.getElementById('nav-' + id);
+      if (activeBtn) {
+        activeBtn.className = 'nav-btn bg-[#0055ff] text-white font-semibold text-xs sm:text-sm px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg transition shadow cursor-pointer flex items-center gap-1 ring-2 ring-blue-300';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Interruptor interactivo: Circuito en Serie
+    let swSerieCerrado = true;
+    function toggleInterruptorSerie() {
+      swSerieCerrado = !swSerieCerrado;
+      const btn = document.getElementById('btn-sw-serie');
+      const blade = document.getElementById('serie-switch-blade');
+      const label = document.getElementById('serie-switch-label');
+      const flow = document.getElementById('serie-flow-path');
+      const v1 = document.getElementById('serie-v1-txt');
+      const v2 = document.getElementById('serie-v2-txt');
+      const v3 = document.getElementById('serie-v3-txt');
+      const eqI = document.getElementById('serie-eq-i');
+      const amp = document.getElementById('serie-amp-txt');
+
+      if (swSerieCerrado) {
+        btn.textContent = '🔌 Interruptor: CERRADO';
+        btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition';
+        blade.setAttribute('x2', '57');
+        blade.setAttribute('y2', '0');
+        label.textContent = 'CERRADO';
+        label.setAttribute('fill', '#0f766e');
+        flow.classList.remove('paused');
+        flow.style.opacity = '1';
+        v1.textContent = 'V1 = 2.86 V';
+        v2.textContent = 'V2 = 1.43 V';
+        v3.textContent = 'V3 = 5.71 V';
+        eqI.textContent = 'I = V / Req = 10 / 140 = 71.43 mA';
+        amp.textContent = 'I = 71.43 mA';
+      } else {
+        btn.textContent = '🔌 Interruptor: ABIERTO';
+        btn.className = 'bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition';
+        blade.setAttribute('x2', '48');
+        blade.setAttribute('y2', '-24');
+        label.textContent = 'ABIERTO';
+        label.setAttribute('fill', '#b91c1c');
+        flow.classList.add('paused');
+        flow.style.opacity = '0.15';
+        v1.textContent = 'V1 = 0.00 V';
+        v2.textContent = 'V2 = 0.00 V';
+        v3.textContent = 'V3 = 0.00 V';
+        eqI.textContent = 'I = 0 mA (circuito abierto)';
+        amp.textContent = 'I = 0.00 mA';
+      }
+    }
+
+    // Interruptor interactivo: Circuito en Paralelo
+    let swParCerrado = true;
+    function toggleInterruptorParalelo() {
+      swParCerrado = !swParCerrado;
+      const btn = document.getElementById('btn-sw-paralelo');
+      const blade = document.getElementById('par-switch-blade');
+      const flows = ['par-flow-main', 'par-flow-r1', 'par-flow-r2', 'par-flow-r3'].map(id => document.getElementById(id));
+
+      if (swParCerrado) {
+        btn.textContent = '🔌 Interruptor: CERRADO';
+        btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition';
+        blade.setAttribute('x2', '57');
+        blade.setAttribute('y2', '0');
+        flows.forEach(f => { f.classList.remove('paused'); f.style.opacity = '1'; });
+        document.getElementById('par-it-txt').textContent = 'It = 0.875 A';
+        document.getElementById('par-i1-txt').textContent = 'I1 = 0.25 A';
+        document.getElementById('par-i2-txt').textContent = 'I2 = 0.50 A';
+        document.getElementById('par-i3-txt').textContent = 'I3 = 0.125 A';
+        document.getElementById('par-v1-txt').textContent = 'V1 = 10 V';
+        document.getElementById('par-v2-txt').textContent = 'V2 = 10 V';
+        document.getElementById('par-v3-txt').textContent = 'V3 = 10 V';
+        document.getElementById('par-p1-txt').textContent = 'P1 = 2.50 W';
+        document.getElementById('par-p2-txt').textContent = 'P2 = 5.00 W';
+        document.getElementById('par-p3-txt').textContent = 'P3 = 1.25 W';
+      } else {
+        btn.textContent = '🔌 Interruptor: ABIERTO';
+        btn.className = 'bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-bold px-3.5 py-2 rounded-lg shadow cursor-pointer transition';
+        blade.setAttribute('x2', '48');
+        blade.setAttribute('y2', '-22');
+        flows.forEach(f => { f.classList.add('paused'); f.style.opacity = '0.15'; });
+        document.getElementById('par-it-txt').textContent = 'It = 0.00 A';
+        document.getElementById('par-i1-txt').textContent = 'I1 = 0.00 A';
+        document.getElementById('par-i2-txt').textContent = 'I2 = 0.00 A';
+        document.getElementById('par-i3-txt').textContent = 'I3 = 0.00 A';
+        document.getElementById('par-v1-txt').textContent = 'V1 = 0 V';
+        document.getElementById('par-v2-txt').textContent = 'V2 = 0 V';
+        document.getElementById('par-v3-txt').textContent = 'V3 = 0 V';
+        document.getElementById('par-p1-txt').textContent = 'P1 = 0.00 W';
+        document.getElementById('par-p2-txt').textContent = 'P2 = 0.00 W';
+        document.getElementById('par-p3-txt').textContent = 'P3 = 0.00 W';
+      }
+    }
+
+    // Podcast narrado con Web Speech API
+    const guionesPodcast = {
+      serie: 'Bienvenido al análisis del circuito en serie. En este circuito tenemos una batería de 10 voltios y tres resistencias en fila: 40, 20 y 80 ohmios. Al existir un solo camino, la resistencia equivalente se suma y es igual a 140 ohmios. Por la Ley de Ohm, la corriente total es de 71.43 miliamperios y es exactamente la misma en cada resistencia. El voltaje se reparte: 2.86 voltios en R1, 1.43 voltios en R2 y 5.71 voltios en R3. Recuerda: el amperímetro siempre se conecta en serie y el voltímetro en paralelo.',
+      paralelo: 'Bienvenido al análisis del circuito en paralelo. Todas las resistencias comparten los mismos nodos A y B, por lo que reciben exactamente 10 voltios de la batería. La corriente se reparte por cada camino según su oposición: 0.25 amperios en R1 de 40 ohmios, 0.50 amperios en R2 de 20 ohmios y 0.125 amperios en R3 de 80 ohmios. La corriente total es de 0.875 amperios y la resistencia equivalente baja a 11.43 ohmios.'
+    };
+
+    function reproducirPodcast(tipo) {
+      detenerPodcast();
+      if (!('speechSynthesis' in window)) return;
+      const texto = guionesPodcast[tipo];
+      if (!texto) return;
+      const utter = new SpeechSynthesisUtterance(texto);
+      utter.lang = 'es-ES';
+      utter.rate = 0.98;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function detenerPodcast() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function toggleTranscripcion(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
+
+    // Utilidad para verificar respuestas numéricas con tolerancia
+    function setFeedback(id, ok, msg) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'mt-1.5 font-semibold text-sm ' + (ok ? 'text-emerald-700' : 'text-red-700');
+    }
+    const cerca = (a, b, tol = 0.05) => !isNaN(a) && Math.abs(a - b) <= tol;
+
+    // Tutorial interactivo: Serie
+    function checkSerieReq() {
+      const val = parseFloat(document.getElementById('s-req').value);
+      setFeedback('fb-s-req', cerca(val, 140, 0.5), cerca(val, 140, 0.5)
+        ? '✅ ¡Correcto! Req = 40 + 20 + 80 = 140 Ω.'
+        : '❌ Intenta de nuevo. En serie se suman todas las resistencias.');
+    }
+    function checkSerieIt() {
+      const val = parseFloat(document.getElementById('s-it').value);
+      setFeedback('fb-s-it', cerca(val, 71.43, 0.6), cerca(val, 71.43, 0.6)
+        ? '✅ ¡Excelente! I = 10 V / 140 Ω = 0.07143 A = 71.43 mA.'
+        : '❌ Recuerda convertir a mA multiplicando los amperios por 1000.');
+    }
+    function checkSerieV1() {
+      const val = parseFloat(document.getElementById('s-v1').value);
+      setFeedback('fb-s-v1', cerca(val, 2.86, 0.08), cerca(val, 2.86, 0.08)
+        ? '✅ ¡Correcto! V1 = 0.07143 A × 40 Ω = 2.86 V.'
+        : '❌ Usa V1 = I × R1 con la corriente en amperios (0.07143 A).');
+    }
+    function checkSerieV23() {
+      const v2 = parseFloat(document.getElementById('s-v2').value);
+      const v3 = parseFloat(document.getElementById('s-v3').value);
+      const ok = cerca(v2, 1.43, 0.08) && cerca(v3, 5.71, 0.08);
+      setFeedback('fb-s-v23', ok, ok
+        ? '✅ ¡Muy bien! V2 = 1.43 V y V3 = 5.71 V.'
+        : '❌ Revisa tus cálculos: V2 = 0.07143 × 20 y V3 = 0.07143 × 80.');
+    }
+    function checkSerieSuma() {
+      const val = parseFloat(document.getElementById('s-suma').value);
+      setFeedback('fb-s-suma', cerca(val, 10, 0.1), cerca(val, 10, 0.1)
+        ? '✅ ¡Exacto! 2.86 + 1.43 + 5.71 = 10.00 V (se cumple KVL).'
+        : '❌ La suma debe igualar el voltaje de la batería (10 V).');
+    }
+
+    // Tutorial interactivo: Paralelo
+    function checkParV() {
+      const v1 = parseFloat(document.getElementById('p-v1').value);
+      const v2 = parseFloat(document.getElementById('p-v2').value);
+      const v3 = parseFloat(document.getElementById('p-v3').value);
+      const ok = cerca(v1, 10, 0.1) && cerca(v2, 10, 0.1) && cerca(v3, 10, 0.1);
+      setFeedback('fb-p-v', ok, ok
+        ? '✅ ¡Correcto! En paralelo todas las ramas tienen los mismos 10 V.'
+        : '❌ Recuerda: en paralelo todas las ramas se conectan directo a la fuente de 10 V.');
+    }
+    function checkParI() {
+      const i1 = parseFloat(document.getElementById('p-i1').value);
+      const i2 = parseFloat(document.getElementById('p-i2').value);
+      const i3 = parseFloat(document.getElementById('p-i3').value);
+      const ok = cerca(i1, 0.25, 0.02) && cerca(i2, 0.50, 0.02) && cerca(i3, 0.125, 0.02);
+      setFeedback('fb-p-i', ok, ok
+        ? '✅ ¡Excelente! I1 = 0.25 A, I2 = 0.50 A, I3 = 0.125 A.'
+        : '❌ Divide 10 V entre cada resistencia (40 Ω, 20 Ω y 80 Ω).');
+    }
+    function checkParIt() {
+      const it = parseFloat(document.getElementById('p-it').value);
+      setFeedback('fb-p-it', cerca(it, 0.875, 0.02), cerca(it, 0.875, 0.02)
+        ? '✅ ¡Correcto! It = 0.25 + 0.50 + 0.125 = 0.875 A (KCL).'
+        : '❌ Suma las tres corrientes parciales.');
+    }
+    function checkParReq() {
+      const req = parseFloat(document.getElementById('p-req').value);
+      setFeedback('fb-p-req', cerca(req, 11.43, 0.15), cerca(req, 11.43, 0.15)
+        ? '✅ ¡Exacto! Req = 10 V / 0.875 A = 11.43 Ω.'
+        : '❌ Puedes calcularla también como V / It = 10 / 0.875.');
+    }
+    function checkParP() {
+      const p1 = parseFloat(document.getElementById('p-p1').value);
+      const p2 = parseFloat(document.getElementById('p-p2').value);
+      const p3 = parseFloat(document.getElementById('p-p3').value);
+      const pt = parseFloat(document.getElementById('p-pt').value);
+      const ok = cerca(p1, 2.5, 0.1) && cerca(p2, 5.0, 0.1) && cerca(p3, 1.25, 0.1) && cerca(pt, 8.75, 0.15);
+      setFeedback('fb-p-p', ok, ok
+        ? '✅ ¡Perfecto! P1 = 2.50 W, P2 = 5.00 W, P3 = 1.25 W y Pt = 8.75 W.'
+        : '❌ Usa P = V × I en cada rama y suma para obtener Pt.');
+    }
+  </script>
+</body>
+</html>
